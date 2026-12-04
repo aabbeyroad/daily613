@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Plus, Edit3, Trash2, Moon, Sun, Download, Send, Tag, ChevronRight, ChevronLeft, FileText, LogOut, Palette, Check, Calendar, BookOpen } from 'lucide-react';
+import { Upload, Plus, Edit3, Trash2, Moon, Sun, Download, Send, Tag, ChevronRight, ChevronLeft, FileText, LogOut, Palette, Check, Calendar, BookOpen } from 'lucide-react';
 import { addDays, subDays } from 'date-fns';
 import { useRoutineStore } from '../../stores/routineStore';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import type { ColorTheme, Routine } from '../../types';
+import { parseWorksheetFile } from '../../utils/worksheetImport';
 import { exportJSON, exportCSV, exportMarkdown, exportObsidianNote } from '../../utils/export';
 import { sendDiscordReport } from '../../utils/discord';
 import { formatDate, formatDisplayDate, getWeekKey } from '../../utils/date';
@@ -32,6 +33,8 @@ export default function SettingsTab() {
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<'success' | 'success-noimage' | 'error' | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<{ type: 'routine'; routine: Routine } | { type: 'logout' } | null>(null);
+  const importRoutines = useRoutineStore((s) => s.importRoutines);
+  const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [reportDate, setReportDate] = useState(new Date());
 
   const reportDateStr = formatDate(reportDate);
@@ -43,6 +46,14 @@ export default function SettingsTab() {
   const handleExportJSON = () => { exportJSON({ routines, records, reflections }); };
   const handleExportCSV = () => { exportCSV(routines, records, reflections); };
   const handleExportMarkdown = () => { exportMarkdown({ routines, records, reflections }); };
+
+  const handleImportFile = async (file: File | undefined) => {
+    if (!file) return;
+    const parsed = parseWorksheetFile(await file.text());
+    if (!parsed.ok) { setImportMsg({ ok: false, text: parsed.error }); return; }
+    const { added, skipped } = importRoutines(parsed.routines);
+    setImportMsg({ ok: true, text: added ? `루틴 ${added}개를 추가했어요.${skipped ? ` 이미 있는 ${skipped}개는 건너뛰었어요.` : ''}` : '모두 이미 있는 루틴이라 추가한 게 없어요.' });
+  };
 
   const handleSaveWebhook = () => { updateSettings({ discordWebhookUrl: webhookUrl.trim(), username: username.trim() }); };
 
@@ -226,6 +237,17 @@ export default function SettingsTab() {
       </section>
 
       <WidgetSetup />
+
+      <section>
+        <SectionCard title="워크시트에서 가져오기">
+          <p className="mb-3 text-[13px]" style={{ color: 'var(--ds-text-secondary)' }}>워크시트 결과 요약에서 내려받은 "루틴트래커용 파일"을 고르면 키워드·루틴·Done·Enough·Full이 루틴으로 추가돼요.</p>
+          <label className="card flex cursor-pointer items-center justify-center gap-2 py-3.5 text-[13px] font-semibold" style={{ color: 'var(--ds-text-primary)' }}>
+            <Upload size={17} /><span>파일 선택</span>
+            <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { void handleImportFile(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          {importMsg && <p role="status" className="mt-2 text-[13px]" style={{ color: importMsg.ok ? 'var(--ds-text-primary)' : 'var(--color-danger, #d93025)' }}>{importMsg.text}</p>}
+        </SectionCard>
+      </section>
 
       <section>
         <SectionCard title="데이터 내보내기">

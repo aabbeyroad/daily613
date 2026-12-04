@@ -23,6 +23,8 @@ interface RoutineStore {
   setSelectedKeyword: (keyword: string | null) => void;
 
   addRoutine: (routine: Omit<Routine, 'id' | 'order' | 'createdAt' | 'archived'>) => void;
+  /** 워크시트 파일에서 루틴을 한꺼번에 추가한다. 같은 이름의 기존 루틴은 건너뛰고 추가한 개수를 돌려준다. */
+  importRoutines: (items: Pick<Routine, 'name' | 'keywords' | 'doneGoal' | 'moreGoal' | 'maxGoal'>[]) => { added: number; skipped: number };
   updateRoutine: (id: string, updates: Partial<Routine>) => void;
   deleteRoutine: (id: string) => void;
   reorderRoutines: (routines: Routine[]) => void;
@@ -147,6 +149,37 @@ export const useRoutineStore = create<RoutineStore>()((set, get) => ({
     const newRoutines = [...routines, newRoutine];
     set({ routines: newRoutines });
     syncToFirestore(userId, { routines: newRoutines }, (err) => set({ syncError: err }));
+  },
+
+  importRoutines: (items) => {
+    const { userId, routines, keywords } = get();
+    const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
+    const names = new Set(routines.filter((r) => !r.archived).map((r) => norm(r.name)));
+    const fresh: Routine[] = [];
+    for (const item of items) {
+      if (names.has(norm(item.name))) continue;
+      names.add(norm(item.name));
+      fresh.push({
+        name: item.name,
+        icon: '',
+        color: '',
+        keywords: item.keywords,
+        doneGoal: item.doneGoal,
+        moreGoal: item.moreGoal,
+        maxGoal: item.maxGoal,
+        id: generateId(),
+        order: routines.length + fresh.length,
+        createdAt: new Date().toISOString(),
+        archived: false,
+      });
+    }
+    if (fresh.length === 0) return { added: 0, skipped: items.length };
+    const newRoutines = [...routines, ...fresh];
+    const newKeywords = [...keywords];
+    for (const r of fresh) for (const k of r.keywords) if (!newKeywords.includes(k)) newKeywords.push(k);
+    set({ routines: newRoutines, keywords: newKeywords });
+    syncToFirestore(userId, { routines: newRoutines, keywords: newKeywords }, (err) => set({ syncError: err }));
+    return { added: fresh.length, skipped: items.length - fresh.length };
   },
 
   updateRoutine: (id, updates) => {
