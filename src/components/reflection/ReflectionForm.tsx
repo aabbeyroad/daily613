@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { ChevronDown, ChevronUp, ThumbsUp, Minus, ThumbsDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
@@ -38,6 +38,15 @@ function DailySummaryBlock({ items, color }: { items: { date: string; text: stri
   );
 }
 
+const AUTOSAVE_DELAY = 800;
+
+const SAVE_STATUS_LABEL = {
+  idle: '입력하면 자동으로 저장됩니다',
+  saving: '저장 중...',
+  saved: '자동 저장됨',
+  error: '저장하지 못했습니다',
+} as const;
+
 const LEVEL_COLORS: Record<string, string> = {
   none: 'var(--ds-bg-tertiary)',
   done: 'var(--color-done)',
@@ -54,6 +63,7 @@ const EVAL_CONFIG: { key: RoutineEvaluation; label: string; icon: typeof ThumbsU
 export default function ReflectionForm({ date, type, existing, onClose }: Props) {
   const addReflection = useRoutineStore((s) => s.addReflection);
   const updateReflection = useRoutineStore((s) => s.updateReflection);
+  const deleteReflection = useRoutineStore((s) => s.deleteReflection);
   const reflections = useRoutineStore((s) => s.reflections);
   const routines = useRoutineStore((s) => s.routines);
   const records = useRoutineStore((s) => s.records);
@@ -161,42 +171,89 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
     return { weekDays, routineData, dailyRates, totalRate, todayStr };
   }, [type, date, records, activeRoutines]);
 
-  const handleSubmit = () => {
-    if (!keep.trim() && !problem.trim() && !tryText.trim()) return;
-
-    // 루틴별 평가 데이터 수집 (주간 회고만)
+  // 저장할 내용 (화면 입력값 기준)
+  const draft = useMemo(() => {
     const evalData: RoutineEval[] = [];
     if (type === 'weekly') {
       Object.entries(routineEvals).forEach(([routineId, val]) => {
         if (val.evaluation) {
-          evalData.push({
-            routineId,
-            evaluation: val.evaluation,
-            improvement: val.improvement.trim(),
-          });
+          evalData.push({ routineId, evaluation: val.evaluation, improvement: val.improvement.trim() });
         }
       });
+      // 화면에 없는(보관·삭제된) 루틴의 기존 평가는 그대로 둔다
+      existing?.routineEvals?.forEach((e) => {
+        if (!routineEvals[e.routineId]) evalData.push(e);
+      });
+    }
+    return {
+      keep: keep.trim(),
+      problem: problem.trim(),
+      try: tryText.trim(),
+      routineEvals: evalData.length > 0 ? evalData : undefined,
+    };
+  }, [type, existing, keep, problem, tryText, routineEvals]);
+
+  const [saveStatus, setSaveStatus] = useState<keyof typeof SAVE_STATUS_LABEL>('idle');
+  const draftRef = useRef(draft);
+  const savedRef = useRef(JSON.stringify(draft));
+  const idRef = useRef(existing?.id);
+  const saveSeqRef = useRef(0);
+
+  const flush = useCallback(() => {
+    const next = draftRef.current;
+    const snapshot = JSON.stringify(next);
+    if (snapshot === savedRef.current) return;
+
+    const hasContent = Boolean(next.keep || next.problem || next.try || next.routineEvals);
+    const seq = ++saveSeqRef.current;
+    let saved: Promise<boolean>;
+
+    if (idRef.current) {
+      // 이번에 새로 만든 회고를 다 지웠으면 빈 회고를 남기지 않는다
+      if (!hasContent && !existing) {
+        deleteReflection(idRef.current);
+        idRef.current = undefined;
+        savedRef.current = snapshot;
+        setSaveStatus('idle');
+        return;
+      }
+      saved = updateReflection(idRef.current, next);
+    } else {
+      if (!hasContent) return;
+      const added = addReflection({ date, type, ...next });
+      idRef.current = added.id;
+      saved = added.saved;
     }
 
-    if (existing) {
-      updateReflection(existing.id, {
-        keep: keep.trim(),
-        problem: problem.trim(),
-        try: tryText.trim(),
-        routineEvals: evalData.length > 0 ? evalData : undefined,
-      });
-    } else {
-      addReflection({
-        date,
-        type,
-        keep: keep.trim(),
-        problem: problem.trim(),
-        try: tryText.trim(),
-        routineEvals: evalData.length > 0 ? evalData : undefined,
-      });
-    }
-    onClose();
-  };
+    savedRef.current = snapshot;
+    setSaveStatus('saving');
+    saved.then((ok) => {
+      if (seq !== saveSeqRef.current) return;
+      if (!ok) savedRef.current = ''; // 다음 저장 때 다시 시도
+      setSaveStatus(ok ? 'saved' : 'error');
+    });
+  }, [date, type, existing, addReflection, updateReflection, deleteReflection]);
+
+  // 입력이 잠깐 멈추면 저장
+  useEffect(() => {
+    draftRef.current = draft;
+    const timer = setTimeout(flush, AUTOSAVE_DELAY);
+    return () => clearTimeout(timer);
+  }, [draft, flush]);
+
+  // 모달을 닫거나 앱을 벗어날 때는 기다리지 않고 저장
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, [flush]);
 
   const setEval = (routineId: string, evaluation: RoutineEvaluation) => {
     setRoutineEvals((prev) => ({
@@ -224,8 +281,10 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
       size="lg"
       footer={
         <>
-          <Button variant="secondary" size="lg" fullWidth onClick={onClose}>취소</Button>
-          <Button variant="primary" size="lg" fullWidth onClick={handleSubmit}>{existing ? '수정하기' : '저장하기'}</Button>
+          <span role="status" className="flex w-full items-center justify-center text-[12px]" style={{ color: saveStatus === 'error' ? 'var(--ds-danger)' : 'var(--ds-text-tertiary)' }}>
+            {SAVE_STATUS_LABEL[saveStatus]}
+          </span>
+          <Button variant="primary" size="lg" fullWidth onClick={onClose}>완료</Button>
         </>
       }
     >

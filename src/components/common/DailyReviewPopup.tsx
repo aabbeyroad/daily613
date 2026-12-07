@@ -6,6 +6,7 @@ import { formatDate, formatDisplayDate } from '../../utils/date';
 import { Button, Modal, Notice } from '../ui/primitives';
 
 const STORAGE_KEY = 'lastReviewPopupDate';
+const APP_OPENED_AT = new Date().toISOString();
 
 export default function DailyReviewPopup() {
   const reflections = useRoutineStore((s) => s.reflections);
@@ -21,7 +22,8 @@ export default function DailyReviewPopup() {
     const yesterday = subDays(new Date(), 1);
     const yesterdayStr = formatDate(yesterday);
     const ref = reflections.find((r) => r.date === yesterdayStr && r.type === 'daily');
-    if (ref && (ref.keep || ref.problem || ref.try)) {
+    // 지금 접속해서 새로 쓰는 중인 회고는 팝업으로 띄우지 않는다
+    if (ref && ref.createdAt < APP_OPENED_AT && (ref.keep || ref.problem || ref.try)) {
       setYesterdayReflection({ keep: ref.keep, problem: ref.problem, try: ref.try, date: yesterdayStr, displayDate: formatDisplayDate(yesterday) });
       setVisible(true);
     }

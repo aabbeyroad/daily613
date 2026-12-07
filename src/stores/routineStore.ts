@@ -32,8 +32,8 @@ interface RoutineStore {
   setCheck: (date: string, routineId: string, level: CheckLevel) => void;
   getRecord: (date: string) => DailyRecord | undefined;
 
-  addReflection: (reflection: Omit<Reflection, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateReflection: (id: string, updates: Partial<Reflection>) => void;
+  addReflection: (reflection: Omit<Reflection, 'id' | 'createdAt' | 'updatedAt'>) => { id: string; saved: Promise<boolean> };
+  updateReflection: (id: string, updates: Partial<Reflection>) => Promise<boolean>;
   deleteReflection: (id: string) => void;
   getReflection: (date: string, type: 'daily' | 'weekly') => Reflection | undefined;
 
@@ -73,15 +73,17 @@ let pendingSaves = 0;
 const syncToFirestore = async (userId: string | null, data: Partial<UserData>, setError: (err: string | null) => void) => {
   if (!userId) {
     setError('저장 실패: 로그인 상태가 아닙니다 (userId 없음)');
-    return;
+    return false;
   }
   pendingSaves++;
   try {
     await saveUserData(userId, data);
+    return true;
   } catch (error: unknown) {
     const errMsg = error instanceof Error ? error.message : String(error);
     console.error('Firestore 저장 실패:', error);
     setError('저장 실패: ' + errMsg);
+    return false;
   } finally {
     pendingSaves--;
   }
@@ -232,7 +234,8 @@ export const useRoutineStore = create<RoutineStore>()((set, get) => ({
     };
     const newReflections = [...reflections, newReflection];
     set({ reflections: newReflections });
-    syncToFirestore(userId, { reflections: newReflections }, (err) => set({ syncError: err }));
+    const saved = syncToFirestore(userId, { reflections: newReflections }, (err) => set({ syncError: err }));
+    return { id: newReflection.id, saved };
   },
 
   updateReflection: (id, updates) => {
@@ -241,7 +244,7 @@ export const useRoutineStore = create<RoutineStore>()((set, get) => ({
       r.id === id ? { ...r, ...updates, updatedAt: new Date().toISOString() } : r
     );
     set({ reflections: newReflections });
-    syncToFirestore(userId, { reflections: newReflections }, (err) => set({ syncError: err }));
+    return syncToFirestore(userId, { reflections: newReflections }, (err) => set({ syncError: err }));
   },
 
   deleteReflection: (id) => {
