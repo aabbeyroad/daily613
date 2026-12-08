@@ -7,6 +7,7 @@ import { IconDisplay } from '../settings/RoutineForm';
 import { Button, Modal } from '../ui/primitives';
 import { EVAL_COLORS, tint } from '../../constants/levels';
 import { planDayCopy } from '../../utils/scheduleCopy';
+import { BLOCK_COLORS, blockColor } from '../../constants/blockColors';
 import type { ScheduleBlock } from '../../types';
 
 // 오전 3시부터 23:30까지 30분 단위: 42 슬롯
@@ -31,18 +32,14 @@ const CELL_H     = 16;    // px per 30-min slot
 const DEFAULT_FIRST_SLOT = 6; // 06:00. 그 전 시간은 일정이 있거나 펼쳤을 때만 보인다
 const TIME_COL_W = 32;
 
-const MODES = [
-  { label: '육아', color: '#EC4899' },
-  { label: '일',   color: '#3B82F6' },
-  { label: '내 삶', color: '#22C55E' },
-  { label: '기타', color: '#A855F7' },
-];
+const colorNamed = (name: string) => BLOCK_COLORS.find(c => c.name === name)!.value;
 
-const COLOR_PRESETS = [
-  '#EF4444', '#F97316', '#EAB308', '#22C55E',
-  '#3B82F6', '#A855F7', '#EC4899', '#14B8A6',
+const MODES = [
+  { label: '육아', color: colorNamed('장미') },
+  { label: '일',   color: colorNamed('청회색') },
+  { label: '내 삶', color: colorNamed('올리브') },
+  { label: '기타', color: colorNamed('자두') },
 ];
-const COLOR_NAMES = ['빨강', '주황', '노랑', '초록', '파랑', '보라', '분홍', '청록'];
 
 // 시간표에는 날짜 없이 요일만 있어서, 복사한 결과는 매주 똑같이 보인다
 const COPY_OPTIONS = [
@@ -217,7 +214,7 @@ export default function WeeklyTab() {
     setModal({ day, startHour: startH, endHour: endH, editId: editBlock?.id });
     setFormStartHour(startH);
     setFormEndHour(endH);
-    setFormColor(editBlock?.color ?? MODES[0].color);
+    setFormColor(editBlock ? blockColor(editBlock.color) : MODES[0].color);
     setFormLabel(editBlock?.label ?? '');
     setFormRoutines(editBlock?.routineIds ?? []);
     setClickSelectStart(null);
@@ -375,12 +372,12 @@ export default function WeeklyTab() {
                   key={block.id}
                   className="flex items-center gap-2 rounded-xl px-3 py-2"
                   style={{
-                    background: block.color + '18',
-                    border: `1.5px solid ${block.color}44`,
+                    background: blockColor(block.color) + '18',
+                    border: `1.5px solid ${blockColor(block.color)}44`,
                   }}
                 >
                   {/* 색상 바 */}
-                  <div style={{ width: 4, alignSelf: 'stretch', borderRadius: 4, backgroundColor: block.color, flexShrink: 0 }} />
+                  <div style={{ width: 4, alignSelf: 'stretch', borderRadius: 4, backgroundColor: blockColor(block.color), flexShrink: 0 }} />
 
                   {/* 내용 */}
                   <div className="flex-1 min-w-0">
@@ -545,8 +542,8 @@ export default function WeeklyTab() {
                     top: topSlot * CELL_H + 1,
                     height: blockH,
                     left: 1, right: 1,
-                    backgroundColor: block.color + '55',
-                    borderLeft: `3px solid ${block.color + 'CC'}`,
+                    backgroundColor: blockColor(block.color) + '55',
+                    borderLeft: `3px solid ${blockColor(block.color)}CC`,
                     borderRadius: 4, overflow: 'hidden', cursor: 'pointer',
                   }}
                   onClick={e => { e.stopPropagation(); setDetailBlock(block); }}
@@ -659,9 +656,9 @@ export default function WeeklyTab() {
           {/* 색상 선택 */}
           <div className="field" style={{ marginBottom: 16 }}>
             <span className="field__label">색상</span>
-            <div className="flex flex-wrap gap-1" style={{ marginTop: 6 }}>
-              {COLOR_PRESETS.map((c, i) => (
-                <button key={c} className="tap rounded-full" aria-label={`${COLOR_NAMES[i]} 색`} aria-pressed={formColor === c} onClick={() => setFormColor(c)}>
+            <div className="grid grid-cols-4 justify-items-center gap-1" style={{ marginTop: 6 }}>
+              {BLOCK_COLORS.map(({ name, value: c }) => (
+                <button key={c} className="tap rounded-full" aria-label={`${name} 색`} aria-pressed={formColor === c} onClick={() => setFormColor(c)}>
                   <span style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: c, boxShadow: formColor === c ? `0 0 0 2px var(--ds-bg), 0 0 0 4px ${c}` : 'none' }} />
                 </button>
               ))}

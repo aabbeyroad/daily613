@@ -8,6 +8,7 @@ import Calendar from './Calendar';
 import { EVAL_COLORS, LEVEL_COLORS } from '../../constants/levels';
 import { Fold } from '../ui/primitives';
 import WeeklyRoutineGrid from './WeeklyRoutineGrid';
+import { blockColor } from '../../constants/blockColors';
 
 const EVAL_CONFIG = {
   good: { label: '좋음',   color: EVAL_COLORS.good, Icon: ThumbsUp   },
@@ -312,8 +313,8 @@ export default function StatsTab() {
                           top:    topSlot * STAT_CELL_H + 1,
                           height: blockH,
                           left: 1, right: 1,
-                          backgroundColor: block.color + '40',
-                          borderLeft: `2.5px solid ${block.color}BB`,
+                          backgroundColor: blockColor(block.color) + '40',
+                          borderLeft: `2.5px solid ${blockColor(block.color)}BB`,
                           borderRadius: 3,
                           overflow: 'visible',
                           zIndex: evalCfg ? 1 : 0,

@@ -1,7 +1,8 @@
 import type { ScheduleBlock } from '../types';
+import { blockColor } from '../constants/blockColors';
 
 const signature = (b: ScheduleBlock) =>
-  JSON.stringify([b.startHour, b.endHour, b.color, b.label, b.routineIds]);
+  JSON.stringify([b.startHour, b.endHour, blockColor(b.color), b.label, b.routineIds]);
 
 /**
  * 한 요일의 일정을 다른 요일들에 복사한 결과를 계산한다.

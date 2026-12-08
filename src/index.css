@@ -641,7 +641,7 @@
 
   .bottom-nav__grid {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 4px;
   }
 
@@ -806,10 +806,20 @@
 
   .app-header__title {
     margin: 0;
-    font-size: 24px;
-    line-height: 36px;
+    font-size: 17px;
+    line-height: 44px;
     font-weight: 600;
-    color: var(--ds-brand);
+    color: var(--ds-text-primary);
+  }
+
+  .app-header__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    color: var(--ds-text-secondary);
   }
 
   .tap {

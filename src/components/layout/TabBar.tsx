@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarDays, Timer, BarChart3, BookOpen, Settings } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Timer, BarChart3, BookOpen } from 'lucide-react';
 import { useRoutineStore } from '../../stores/routineStore';
 import type { TabType } from '../../types';
 import { TAB_LABELS } from './tabs';
@@ -9,7 +9,6 @@ const tabs: { id: TabType; label: string; icon: typeof CalendarCheck }[] = [
   { id: 'tracking', label: TAB_LABELS.tracking, icon: Timer },
   { id: 'stats', label: TAB_LABELS.stats, icon: BarChart3 },
   { id: 'reflection', label: TAB_LABELS.reflection, icon: BookOpen },
-  { id: 'settings', label: TAB_LABELS.settings, icon: Settings },
 ];
 
 export default function TabBar() {
