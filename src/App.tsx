@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, Component, type ReactNode } from 'react';
 import { useRoutineStore } from './stores/routineStore';
-import { useTheme } from './hooks/useTheme';
 import { useAuth } from './contexts/AuthContext';
 import Layout from './components/layout/Layout';
 import TodayTab from './components/today/TodayTab';
 import { Loader2, X, AlertTriangle } from 'lucide-react';
 import { Notice } from './components/ui/primitives';
+import BrandLogo from './components/common/BrandLogo';
 
 const WeeklyTab = lazy(() => import('./components/weekly/WeeklyTab'));
 const TrackingTab = lazy(() => import('./components/tracking/TrackingTab'));
@@ -65,7 +65,7 @@ function AppSectionFallback() {
   return (
     <div className="flex min-h-[40dvh] flex-col items-center justify-center gap-3">
       <Loader2 size={26} className="animate-spin" style={{ color: 'var(--ds-accent)' }} />
-      <p className="text-sm" style={{ color: 'var(--ds-text-secondary)' }}>화면 준비 중...</p>
+      <p className="text-sm" style={{ color: 'var(--ds-text-secondary)' }}>화면 준비 중…</p>
     </div>
   );
 }
@@ -75,7 +75,6 @@ export default function App() {
   const isLoading = useRoutineStore((s) => s.isLoading);
   const loadUserData = useRoutineStore((s) => s.loadUserData);
   const { user, loading: authLoading } = useAuth();
-  useTheme();
 
   const uid = user?.uid;
   useEffect(() => {
@@ -84,17 +83,11 @@ export default function App() {
     }
   }, [uid, loadUserData]);
 
-  useEffect(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute('content', document.documentElement.classList.contains('dark') ? '#090c12' : '#f5f6fa');
-    }
-  }, []);
 
   if (authLoading) {
     return (
       <div className="min-h-dvh flex items-center justify-center" style={{ background: 'var(--ds-bg)' }}>
-        <Loader2 size={32} className="animate-spin" style={{ color: 'var(--ds-accent)' }} />
+        <BrandLogo className="h-24" />
       </div>
     );
   }
@@ -110,8 +103,9 @@ export default function App() {
   if (isLoading) {
     return (
       <div className="min-h-dvh flex flex-col items-center justify-center gap-3" style={{ background: 'var(--ds-bg)' }}>
-        <Loader2 size={32} className="animate-spin" style={{ color: 'var(--ds-accent)' }} />
-        <p className="text-sm" style={{ color: 'var(--ds-text-secondary)' }}>데이터 불러오는 중...</p>
+        <BrandLogo className="h-24" />
+        <Loader2 size={24} className="animate-spin" style={{ color: 'var(--ds-accent)' }} />
+        <p className="text-sm" style={{ color: 'var(--ds-text-secondary)' }}>데이터 불러오는 중…</p>
       </div>
     );
   }

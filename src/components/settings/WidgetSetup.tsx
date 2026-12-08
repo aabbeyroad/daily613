@@ -79,8 +79,8 @@ export default function WidgetSetup() {
                 {STEPS.map((step) => (
                   <li key={step.num} className="flex gap-3">
                     <span
-                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold mt-0.5"
-                      style={{ background: 'var(--ds-accent)', color: '#fff' }}
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[12px] font-bold mt-0.5"
+                      style={{ background: 'var(--ds-accent)', color: 'var(--ds-on-accent)' }}
                     >
                       {step.num}
                     </span>
@@ -109,9 +109,9 @@ export default function WidgetSetup() {
               <div className="rounded-xl p-3 space-y-1" style={{ background: 'var(--ds-bg-secondary)' }}>
                 <p className="text-[12px] font-semibold" style={{ color: 'var(--ds-text-primary)' }}>지원 위젯 크기</p>
                 <p className="text-[12px]" style={{ color: 'var(--ds-text-secondary)' }}>
-                  Small — 최대 5개 루틴<br />
-                  Medium — 최대 7개 루틴<br />
-                  Large — 최대 12개 루틴
+                  Small: 최대 5개 루틴<br />
+                  Medium: 최대 7개 루틴<br />
+                  Large: 최대 12개 루틴
                 </p>
               </div>
 

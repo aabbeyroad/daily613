@@ -5,12 +5,14 @@ import { useRoutineStore } from '../../stores/routineStore';
 import { formatDate, getWeekDays, startOfMonth, endOfMonth } from '../../utils/date';
 import KeywordFilter from '../common/KeywordFilter';
 import Calendar from './Calendar';
+import { EVAL_COLORS, LEVEL_COLORS } from '../../constants/levels';
+import { Fold } from '../ui/primitives';
 import WeeklyRoutineGrid from './WeeklyRoutineGrid';
 
 const EVAL_CONFIG = {
-  good: { label: '좋음',   color: '#22C55E', Icon: ThumbsUp   },
-  soso: { label: '보통',   color: '#F59E0B', Icon: Minus      },
-  bad:  { label: '아쉬움', color: '#EF4444', Icon: ThumbsDown },
+  good: { label: '좋음',   color: EVAL_COLORS.good, Icon: ThumbsUp   },
+  soso: { label: '보통',   color: EVAL_COLORS.soso, Icon: Minus      },
+  bad:  { label: '아쉬움', color: EVAL_COLORS.bad, Icon: ThumbsDown },
 } as const;
 
 const DAY_LABELS_SHORT = ['월', '화', '수', '목', '금', '토', '일'];
@@ -20,8 +22,6 @@ const STAT_CELL_H = 10; // px per 30-min slot
 const statHourToSlot = (hour: number) => (hour - 3) * 2;
 const statSlotToHour = (slot: number) => slot * 0.5 + 3;
 const TIME_COL_W = 22;
-
-const LEVEL_COLORS = { none: '#94a3b8', done: '#22c55e', more: '#3b82f6', max: '#a855f7' };
 
 type LevelDistPeriod = 'all' | 'week' | 'month';
 
@@ -54,7 +54,7 @@ export default function StatsTab() {
   const weekDays = getWeekDays(selectedWeekAnchor);
   const weekStart = formatDate(weekDays[0]);
   const weekEnd = formatDate(weekDays[6]);
-  const weekRangeLabel = `${weekDays[0].getMonth() + 1}월 ${weekDays[0].getDate()}일 – ${weekDays[6].getMonth() + 1}월 ${weekDays[6].getDate()}일`;
+  const weekRangeLabel = `${weekDays[0].getMonth() + 1}월 ${weekDays[0].getDate()}일 ~ ${weekDays[6].getMonth() + 1}월 ${weekDays[6].getDate()}일`;
 
   const monthStart = formatDate(startOfMonth(today));
   const monthEnd = formatDate(endOfMonth(today));
@@ -132,14 +132,14 @@ export default function StatsTab() {
   }, [filteredRoutines, records, levelDistPeriod, weekStart, weekEnd, monthStart, monthEnd]);
 
   const statCards = [
-    { icon: Flame, label: '연속 달성', value: `${streak}일`, color: 'text-orange-500', bgColor: 'bg-orange-50 dark:bg-orange-900/20' },
-    { icon: Target, label: '오늘', value: `${todayRate}%`, color: 'text-done', bgColor: 'bg-green-50 dark:bg-green-900/20' },
-    { icon: TrendingUp, label: weekPeriodLabel, value: `${weeklyRate}%`, color: 'text-more', bgColor: 'bg-blue-50 dark:bg-blue-900/20' },
-    { icon: Trophy, label: '이번 달', value: `${monthlyRate}%`, color: 'text-max', bgColor: 'bg-purple-50 dark:bg-purple-900/20' },
+    { icon: Flame, label: '연속 달성', value: `${streak}일`, color: 'text-orange-500' },
+    { icon: Target, label: '오늘', value: `${todayRate}%`, color: 'text-done' },
+    { icon: TrendingUp, label: weekPeriodLabel, value: `${weeklyRate}%`, color: 'text-more' },
+    { icon: Trophy, label: '이번 달', value: `${monthlyRate}%`, color: 'text-max' },
   ];
 
   return (
-    <div className="px-4 pt-5 pb-4">
+    <div className="pt-5 pb-4">
       {/* 키워드 필터 */}
       <div className="mb-4">
         <KeywordFilter />
@@ -149,7 +149,8 @@ export default function StatsTab() {
       <div className="flex items-center justify-between mb-5 px-1">
         <button
           onClick={() => setWeekOffset(prev => prev - 1)}
-          className="rounded-full p-1.5"
+          aria-label="이전 주"
+          className="tap rounded-full"
           style={{ color: 'var(--ds-text-secondary)', background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}
         >
           <ChevronLeft size={16} />
@@ -165,7 +166,7 @@ export default function StatsTab() {
           {!isCurrentWeek && (
             <button
               onClick={() => setWeekOffset(0)}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+              className="tap text-[12px] font-semibold px-3 rounded-full"
               style={{ color: 'var(--ds-accent)', background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}
             >
               이번 주
@@ -175,7 +176,8 @@ export default function StatsTab() {
 
         <button
           onClick={() => setWeekOffset(prev => prev + 1)}
-          className="rounded-full p-1.5"
+          aria-label="다음 주"
+          className="tap rounded-full"
           style={{ color: 'var(--ds-text-secondary)', background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}
         >
           <ChevronRight size={16} />
@@ -183,56 +185,55 @@ export default function StatsTab() {
       </div>
 
       {selectedKeyword && (
-        <div className="mb-4 px-3 py-2 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 text-[13px] font-medium">
+        <div className="mb-4 px-3 py-2 rounded-xl bg-primary-50 text-primary-600 text-[13px] font-medium">
           '{selectedKeyword}' 키워드 통계
         </div>
       )}
 
       {/* 통계 카드 - 아이콘 우측에 수치 배치 */}
       <div className="grid grid-cols-2 gap-2.5 mb-5">
-        {statCards.map(({ icon: Icon, label, value, color, bgColor }) => (
-          <div key={label} className="p-3 rounded-2xl bg-surface-secondary border border-border flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl ${bgColor} flex items-center justify-center flex-shrink-0`}>
+        {statCards.map(({ icon: Icon, label, value, color }) => (
+          <div key={label} className="p-3 rounded-xl bg-surface-secondary border border-border flex items-center gap-3">
+            <div className="flex-shrink-0">
               <Icon size={19} className={color} />
             </div>
             <div className="min-w-0">
               <div className="text-[20px] font-bold text-text-primary leading-tight">{value}</div>
-              <div className="text-[11px] text-text-tertiary font-medium">{label}</div>
+              <div className="text-[12px] text-text-tertiary font-medium">{label}</div>
             </div>
           </div>
         ))}
       </div>
 
       {/* 이번 주 점수 - 좌측 아이콘 추가 */}
-      <div className="p-4 rounded-2xl bg-surface-secondary border border-border mb-5">
+      <div className="p-4 rounded-xl bg-surface-secondary border border-border mb-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-yellow-50 dark:bg-yellow-900/20 flex items-center justify-center flex-shrink-0">
+            <div className="flex-shrink-0">
               <Zap size={19} className="text-yellow-500" />
             </div>
             <div>
-              <div className="text-[11px] text-text-tertiary font-medium uppercase tracking-wide">{weekPeriodLabel} 점수</div>
+              <div className="text-[12px] text-text-tertiary font-medium">{weekPeriodLabel} 점수</div>
               <div className="text-2xl font-bold text-text-primary leading-tight mt-0.5">{weeklyScore}<span className="text-sm text-text-tertiary font-normal ml-1">pts</span></div>
             </div>
           </div>
           <div className="text-right space-y-0.5">
-            <div className="text-[10px] text-done font-medium">Done = 1pt</div>
-            <div className="text-[10px] text-more font-medium">Enough = 2pt</div>
-            <div className="text-[10px] text-max font-medium">Full = 3pt</div>
+            <div className="text-[12px] text-done font-medium">Done = 1pt</div>
+            <div className="text-[12px] text-more font-medium">Enough = 2pt</div>
+            <div className="text-[12px] text-max font-medium">Full = 3pt</div>
           </div>
         </div>
       </div>
 
       {/* 이번 주 루틴별 현황 */}
-      <div className="p-4 rounded-2xl bg-surface-secondary border border-border mb-5">
-        <h3 className="font-semibold text-[13px] text-text-secondary mb-4 uppercase tracking-wide">{weekPeriodLabel} 루틴 현황</h3>
+      <div className="p-4 rounded-xl bg-surface-secondary border border-border mb-5">
+        <h2 className="font-semibold text-[13px] text-text-secondary mb-4">{weekPeriodLabel} 루틴 현황</h2>
         <WeeklyRoutineGrid weekAnchor={selectedWeekAnchor} />
       </div>
 
       {/* 이번 주 모드 평가 현황 — 주간 배치표 축소판 */}
       {visibleSlotRange && (
-        <div className="p-4 rounded-2xl bg-surface-secondary border border-border mb-5">
-          <h3 className="font-semibold text-[13px] text-text-secondary mb-3 uppercase tracking-wide">{weekPeriodLabel} 모드 평가 현황</h3>
+        <Fold id="mode-eval" title={`${weekPeriodLabel} 모드 평가`}>
 
           {/* 요일 헤더 (WeeklyTab과 동일한 구조) */}
           <div className="flex" style={{ paddingLeft: TIME_COL_W, borderBottom: '1px solid var(--ds-border)', paddingBottom: 4, marginBottom: 0 }}>
@@ -241,24 +242,27 @@ export default function StatsTab() {
               const isToday  = dateStr === todayStr;
               const hasMemo  = !!(dayMemos[dateStr]?.trim());
               return (
-                <div
+                <button
+                  type="button"
                   key={i}
-                  className="flex-1 text-center"
+                  className="flex-1 min-h-[44px] text-center"
+                  disabled={!hasMemo}
+                  aria-label={`${DAY_LABELS_SHORT[i]} ${day.getDate()}일${hasMemo ? ' 메모 보기' : ''}`}
                   style={{ cursor: hasMemo ? 'pointer' : 'default' }}
                   onClick={() => hasMemo && setMemoPopup({ dateStr, label: `${DAY_LABELS_SHORT[i]} ${day.getDate()}일`, text: dayMemos[dateStr] })}
                 >
-                  <div className="text-[10px] font-semibold leading-tight flex items-center justify-center gap-0.5"
-                    style={{ color: i >= 5 ? '#EF4444' : 'var(--ds-text-secondary)' }}>
+                  <div className="text-[12px] font-semibold leading-tight flex items-center justify-center gap-0.5"
+                    style={{ color: i >= 5 ? 'var(--ds-danger)' : 'var(--ds-text-secondary)' }}>
                     {DAY_LABELS_SHORT[i]}
                     {hasMemo && (
                       <span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--ds-accent)', flexShrink: 0, display: 'inline-block' }} />
                     )}
                   </div>
-                  <div className="text-[9px] leading-tight"
+                  <div className="text-[12px] leading-tight"
                     style={{ color: isToday ? 'var(--ds-accent)' : 'var(--ds-text-tertiary)', fontWeight: isToday ? 700 : 400 }}>
                     {day.getDate()}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -270,7 +274,7 @@ export default function StatsTab() {
               {visibleSlotRange.slots.map(slot => (
                 <div key={slot} style={{ height: STAT_CELL_H }} className="flex items-start justify-end pr-1">
                   {slot % 4 === 0 && (
-                    <span className="text-[8px] leading-none pt-px" style={{ color: 'var(--ds-text-tertiary)' }}>
+                    <span className="text-[12px] leading-none pt-px" style={{ color: 'var(--ds-text-tertiary)' }}>
                       {String(Math.floor(statSlotToHour(slot))).padStart(2, '0')}
                     </span>
                   )}
@@ -329,7 +333,7 @@ export default function StatsTab() {
                             border: '1.5px solid rgba(255,255,255,0.45)',
                             zIndex: 2,
                           }}>
-                            <EvalIcon size={10} color="#fff" strokeWidth={2.5} />
+                            <EvalIcon size={10} style={{ color: 'var(--color-on-level)' }} strokeWidth={2.5} />
                           </div>
                         )}
                       </div>
@@ -345,16 +349,16 @@ export default function StatsTab() {
             {(Object.entries(EVAL_CONFIG) as [keyof typeof EVAL_CONFIG, typeof EVAL_CONFIG[keyof typeof EVAL_CONFIG]][]).map(([, cfg]) => (
               <div key={cfg.label} className="flex items-center gap-1">
                 <cfg.Icon size={10} color={cfg.color} strokeWidth={2.5} />
-                <span className="text-[10px]" style={{ color: 'var(--ds-text-tertiary)' }}>{cfg.label}</span>
+                <span className="text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>{cfg.label}</span>
               </div>
             ))}
             <div className="flex items-center gap-1">
               <div style={{ width: 10, height: 10, borderRadius: 2, background: 'transparent', border: '1px solid var(--ds-border)' }} />
-              <span className="text-[10px]" style={{ color: 'var(--ds-text-tertiary)' }}>미평가</span>
+              <span className="text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>미평가</span>
             </div>
             <div className="flex items-center gap-1 ml-auto">
               <span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--ds-accent)', display: 'inline-block' }} />
-              <span className="text-[10px]" style={{ color: 'var(--ds-text-tertiary)' }}>메모</span>
+              <span className="text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>메모</span>
             </div>
           </div>
 
@@ -364,11 +368,11 @@ export default function StatsTab() {
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-1.5">
                   <StickyNote size={12} style={{ color: 'var(--ds-accent)' }} />
-                  <span className="text-[11px] font-semibold" style={{ color: 'var(--ds-text-secondary)' }}>
+                  <span className="text-[12px] font-semibold" style={{ color: 'var(--ds-text-secondary)' }}>
                     {memoPopup.label}
                   </span>
                 </div>
-                <button onClick={() => setMemoPopup(null)} style={{ color: 'var(--ds-text-tertiary)', lineHeight: 1 }}>
+                <button onClick={() => setMemoPopup(null)} aria-label="메모 닫기" className="tap -my-2 -mr-2" style={{ color: 'var(--ds-text-tertiary)', lineHeight: 1 }}>
                   <X size={14} />
                 </button>
               </div>
@@ -377,20 +381,20 @@ export default function StatsTab() {
               </p>
             </div>
           )}
-        </div>
+        </Fold>
       )}
 
       {/* 달성 비율 */}
       {levelDistribution.length > 0 && (
-        <div className="p-4 rounded-2xl bg-surface-secondary border border-border mb-5">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-[13px] text-text-secondary uppercase tracking-wide">달성 비율</h3>
+        <Fold id="level-dist" title="달성 비율">
+          <div className="flex justify-end mb-3">
             <div className="flex bg-surface-tertiary rounded-full p-0.5">
               {(['all', 'week', 'month'] as const).map((period) => (
                 <button
                   key={period}
                   onClick={() => setLevelDistPeriod(period)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all ${
+                  aria-pressed={levelDistPeriod === period}
+                  className={`tap px-2.5 rounded-full text-[12px] font-medium transition ${
                     levelDistPeriod === period
                       ? 'bg-surface text-text-primary shadow-sm'
                       : 'text-text-tertiary'
@@ -422,14 +426,13 @@ export default function StatsTab() {
               ))}
             </div>
           </div>
-        </div>
+        </Fold>
       )}
 
       {/* 월간 캘린더 */}
-      <div className="p-4 rounded-2xl bg-surface-secondary border border-border mb-5">
-        <h3 className="font-semibold text-[13px] text-text-secondary mb-4 uppercase tracking-wide">월간 캘린더</h3>
+      <Fold id="calendar" title="월간 캘린더">
         <Calendar />
-      </div>
+      </Fold>
     </div>
   );
 }

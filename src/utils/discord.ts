@@ -145,7 +145,7 @@ export const sendDiscordReport = async (
     const embed = {
       title: `📅 일일 리포트 — ${date}`,
       description: `📆 이번 달 **${monthlyReportCount}번째** 리포트`,
-      color: rate >= 80 ? 0x22c55e : rate >= 50 ? 0x3b82f6 : 0xef4444,
+      color: rate >= 80 ? 0x00754a : rate >= 50 ? 0x1e3932 : 0xc82014,
       fields,
       ...(hasImage && { image: { url: 'attachment://weekly-routine.png' } }),
       footer: { text: `${username || '루틴 트래커'} • ${currentMonth}` },

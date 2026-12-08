@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
 const levelColors = {
-  none: 'bg-surface-tertiary',
+  none: 'bg-level-none',
   done: 'bg-done',
   more: 'bg-more',
   max: 'bg-max',
@@ -80,10 +80,10 @@ export default function WeeklyRoutineGrid({ weekAnchor }: { weekAnchor?: Date })
 
   return (
     <div className="overflow-x-auto -mx-4 px-4">
-      <div className="min-w-[320px]">
+      <div className="min-w-0">
         {/* 요일 헤더 */}
         <div className="flex mb-2">
-          <div className="w-24 flex-shrink-0" />
+          <div className="w-20 flex-shrink-0" />
           <div className="flex flex-1 gap-1">
             {weekDays.map((day) => (
               <div
@@ -93,7 +93,7 @@ export default function WeeklyRoutineGrid({ weekAnchor }: { weekAnchor?: Date })
                 }`}
               >
                 <div>{format(day, 'EEE', { locale: ko })}</div>
-                <div className={`text-[10px] ${isToday(day) ? 'font-bold' : ''}`}>
+                <div className={`text-[12px] ${isToday(day) ? 'font-bold' : ''}`}>
                   {format(day, 'd')}
                 </div>
               </div>
@@ -101,7 +101,7 @@ export default function WeeklyRoutineGrid({ weekAnchor }: { weekAnchor?: Date })
           </div>
           {/* 이행률 열 헤더 */}
           <div className="w-10 flex-shrink-0 flex items-center justify-center">
-            <span className="text-[10px] text-text-tertiary font-medium">달성</span>
+            <span className="text-[12px] text-text-tertiary font-medium">달성</span>
           </div>
         </div>
 
@@ -109,7 +109,7 @@ export default function WeeklyRoutineGrid({ weekAnchor }: { weekAnchor?: Date })
         <div className="space-y-1.5">
           {filteredRoutines.map((routine) => (
             <div key={routine.id} className="flex items-center">
-              <div className="w-24 flex-shrink-0 pr-2">
+              <div className="w-20 flex-shrink-0 pr-2">
                 <span className="text-xs font-medium text-text-primary truncate block">
                   {routine.name}
                 </span>
@@ -122,7 +122,7 @@ export default function WeeklyRoutineGrid({ weekAnchor }: { weekAnchor?: Date })
                       key={day.toISOString()}
                       className={`flex-1 h-[22px] rounded-md ${levelColors[level as keyof typeof levelColors]} ${
                         isToday(day) ? 'ring-2 ring-primary-500 ring-offset-1' : ''
-                      } transition-all`}
+                      } transition`}
                       title={`${routine.name} - ${format(day, 'M/d')} - ${level === 'none' ? '미완료' : level.toUpperCase()}`}
                     />
                   );
@@ -130,7 +130,7 @@ export default function WeeklyRoutineGrid({ weekAnchor }: { weekAnchor?: Date })
               </div>
               {/* 루틴별 이행률 */}
               <div className="w-10 flex-shrink-0 flex items-center justify-center">
-                <span className={`text-[10px] font-bold ${
+                <span className={`text-[12px] font-bold ${
                   (routineRates[routine.id] ?? 0) >= 80 ? 'text-done' :
                   (routineRates[routine.id] ?? 0) >= 50 ? 'text-more' :
                   'text-text-tertiary'
@@ -144,22 +144,22 @@ export default function WeeklyRoutineGrid({ weekAnchor }: { weekAnchor?: Date })
 
         {/* 날짜별 전체 이행률 행 */}
         <div className="flex items-center mt-2 pt-2 border-t border-border">
-          <div className="w-24 flex-shrink-0 pr-2">
-            <span className="text-[10px] font-medium text-text-tertiary">전체 이행률</span>
+          <div className="w-20 flex-shrink-0 pr-2">
+            <span className="text-[12px] font-medium text-text-tertiary">전체 이행률(%)</span>
           </div>
           <div className="flex flex-1 gap-1">
             {dailyRates.map((rate, i) => (
               <div key={weekDays[i].toISOString()} className="flex-1 text-center">
                 {rate !== null ? (
-                  <span className={`text-[10px] font-bold ${
+                  <span className={`text-[12px] font-bold ${
                     rate >= 80 ? 'text-done' :
                     rate >= 50 ? 'text-more' :
                     'text-text-tertiary'
                   }`}>
-                    {rate}%
+                    {rate}
                   </span>
                 ) : (
-                  <span className="text-[10px] text-text-tertiary">-</span>
+                  <span className="text-[12px] text-text-tertiary">-</span>
                 )}
               </div>
             ))}
@@ -168,22 +168,22 @@ export default function WeeklyRoutineGrid({ weekAnchor }: { weekAnchor?: Date })
         </div>
 
         {/* 범례 */}
-        <div className="flex items-center justify-center gap-4 mt-4 pt-3 border-t border-border">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-4 pt-3 border-t border-border">
           <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded bg-surface-tertiary" />
-            <span className="text-[10px] text-text-tertiary">미완료</span>
+            <div className="w-3 h-3 rounded bg-level-none" />
+            <span className="text-[12px] text-text-tertiary">미완료</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded bg-done" />
-            <span className="text-[10px] text-text-tertiary">Done</span>
+            <span className="text-[12px] text-text-tertiary">Done</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded bg-more" />
-            <span className="text-[10px] text-text-tertiary">Enough</span>
+            <span className="text-[12px] text-text-tertiary">Enough</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded bg-max" />
-            <span className="text-[10px] text-text-tertiary">Full</span>
+            <span className="text-[12px] text-text-tertiary">Full</span>
           </div>
         </div>
       </div>

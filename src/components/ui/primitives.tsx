@@ -1,5 +1,7 @@
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
+import { ChevronDown, X } from 'lucide-react';
 
 function cx(...values: Array<string | false | null | undefined>) {
   return values.filter(Boolean).join(' ');
@@ -12,7 +14,6 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   return (
     <div className="app-shell">
-      <div className="app-shell__gradient" aria-hidden="true" />
       {children}
     </div>
   );
@@ -28,17 +29,15 @@ export function Screen({ children, className }: ScreenProps) {
 }
 
 interface ScreenHeaderProps {
-  eyebrow?: string;
   title: string;
   description?: string;
   trailing?: ReactNode;
 }
 
-export function ScreenHeader({ eyebrow, title, description, trailing }: ScreenHeaderProps) {
+export function ScreenHeader({ title, description, trailing }: ScreenHeaderProps) {
   return (
     <header className="screen-header">
       <div>
-        {eyebrow ? <p className="screen-header__eyebrow">{eyebrow}</p> : null}
         <h1 className="screen-header__title">{title}</h1>
         {description ? <p className="screen-header__description">{description}</p> : null}
       </div>
@@ -84,6 +83,26 @@ export function SectionCard({ title, subtitle, action, children, className, ...p
       ) : null}
       {children}
     </Card>
+  );
+}
+
+// 접었다 펴는 상세 구역. 닫혀 있으면 내용은 그리지 않는다
+// 펼친 상태는 기기에 기억한다
+export function Fold({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  const key = `fold:${id}`;
+  const [open, setOpen] = useState(() => localStorage.getItem(key) === '1');
+  const toggle = () => {
+    localStorage.setItem(key, open ? '0' : '1');
+    setOpen(!open);
+  };
+  return (
+    <div className="mb-3 rounded-xl border border-border bg-surface-secondary px-4">
+      <button type="button" aria-expanded={open} onClick={toggle} className="flex min-h-[48px] w-full items-center justify-between text-left text-[14px] font-semibold text-text-primary">
+        {title}
+        <ChevronDown size={18} className={cx('text-text-tertiary', open && 'rotate-180')} />
+      </button>
+      {open ? <div className="pb-4">{children}</div> : null}
+    </div>
   );
 }
 
@@ -237,16 +256,58 @@ export function Modal({
   footer,
   size = 'md',
 }: ModalProps) {
+  const titleId = useId();
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
+
+  // 초점 이동·복귀, Esc 닫기, Tab 순환, 배경 스크롤 차단
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!open || !sheet) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    sheet.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const sheets = document.querySelectorAll('.modal-sheet');
+      if (sheets[sheets.length - 1] !== sheet) return; // 맨 위 모달만 반응
+      if (e.key === 'Escape' && !e.isComposing) {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = [...sheet.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null);
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === sheet)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = overflow;
+      previous?.focus?.();
+    };
+  }, [open]);
+
   if (!open) return null;
 
   return createPortal(
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div className={cx('modal-sheet', `modal-sheet--${size}`)} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" onClick={onClose}>
+      <div ref={sheetRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cx('modal-sheet', `modal-sheet--${size}`)} onClick={(e) => e.stopPropagation()}>
         <div className="modal-sheet__header">
           <div>
-            <h2 id="modal-title" className="modal-sheet__title">{title}</h2>
+            <h2 id={titleId} className="modal-sheet__title">{title}</h2>
             {description ? <p className="modal-sheet__description">{description}</p> : null}
           </div>
+          <button type="button" className="tap modal-sheet__close" onClick={onClose} aria-label="닫기">
+            <X size={20} />
+          </button>
         </div>
         <div className="modal-sheet__content">{children}</div>
         {footer ? <div className="modal-sheet__footer">{footer}</div> : null}

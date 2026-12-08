@@ -4,16 +4,16 @@ import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
 const LEVEL_COLORS: Record<CheckLevel, string> = {
-  none: '#e2e8f0',
-  done: '#22c55e',
-  more: '#3b82f6',
-  max: '#a855f7',
+  none: '#dedad4',
+  done: '#00754a',
+  more: '#1e3932',
+  max: '#cba258',
 };
 
-const BG_COLOR = '#1e293b';
-const TEXT_COLOR = '#f1f5f9';
-const TEXT_SECONDARY = '#94a3b8';
-const TODAY_RING = '#6366f1';
+const BG_COLOR = '#f2f0eb';
+const TEXT_COLOR = '#212121';
+const TEXT_SECONDARY = '#636363';
+const TODAY_RING = '#00754a';
 
 interface GridImageData {
   routines: Routine[];
@@ -182,7 +182,7 @@ export function generateWeeklyGridImage(data: GridImageData): Promise<Blob> {
                        : level === 'more' ? routine.moreGoal
                        : routine.maxGoal;
         const displayText = goalText || (level === 'done' ? 'Done' : level === 'more' ? 'Enough' : 'Full');
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = level === 'max' ? '#1e3932' : '#ffffff';
         ctx.font = 'bold 7px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -206,7 +206,7 @@ export function generateWeeklyGridImage(data: GridImageData): Promise<Blob> {
   const dailyRateY = rowStartY + routineCount * (rowHeight + cellGap) + 3;
 
   // Divider above daily rates
-  ctx.strokeStyle = '#334155';
+  ctx.strokeStyle = '#d9d5cf';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(gridStartX, dailyRateY - 2);
@@ -249,7 +249,7 @@ export function generateWeeklyGridImage(data: GridImageData): Promise<Blob> {
   ];
 
   // Divider above legend
-  ctx.strokeStyle = '#334155';
+  ctx.strokeStyle = '#d9d5cf';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(padding, legendY - 4);

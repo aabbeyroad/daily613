@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import BrandLogo from '../common/BrandLogo';
 import { Button, Card, Input, Notice, Screen, SegmentedControl } from '../ui/primitives';
 
 export default function AuthPage() {
@@ -70,14 +71,10 @@ export default function AuthPage() {
     <div className="min-h-dvh flex items-center justify-center px-4 py-10" style={{ background: 'var(--ds-bg)' }}>
       <Screen className="max-w-[460px]">
         <div className="text-center px-4">
-          <div
-            className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-[28px]"
-            style={{ background: 'linear-gradient(180deg, var(--ds-accent), rgba(109, 133, 201, 0.88))', boxShadow: 'var(--ds-shadow-md)' }}
-          >
-            <span className="text-2xl font-bold tracking-tight text-white">613</span>
-          </div>
-          <h1 className="text-[30px] font-bold tracking-tight" style={{ color: 'var(--ds-text-primary)' }}>데일리613</h1>
-          <p className="mt-2 text-[15px] leading-relaxed" style={{ color: 'var(--ds-text-secondary)' }}>
+          <h1 className="flex justify-center">
+            <BrandLogo className="h-36" />
+          </h1>
+          <p className="mt-4 text-[15px] leading-relaxed" style={{ color: 'var(--ds-text-secondary)' }}>
             맞벌이 육아인의 하루를 더 조용하고 명확하게 정리하는 루틴 컴패니언
           </p>
         </div>
@@ -132,7 +129,7 @@ export default function AuthPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1"
+                  className="tap absolute right-1 top-1/2 -translate-y-1/2 rounded-full"
                   style={{ color: 'var(--ds-text-tertiary)' }}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -162,7 +159,7 @@ export default function AuthPage() {
             fullWidth
             className="justify-center gap-3"
           >
-          <svg width="18" height="18" viewBox="0 0 24 24">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />

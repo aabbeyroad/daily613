@@ -2,8 +2,6 @@ export type CheckLevel = 'none' | 'done' | 'more' | 'max';
 
 export type TabType = 'today' | 'weekly' | 'tracking' | 'stats' | 'reflection' | 'settings';
 
-export type ColorTheme = 'indigo' | 'rose' | 'emerald' | 'amber' | 'sky' | 'violet';
-
 export type RoutineEvaluation = 'good' | 'soso' | 'bad';
 
 export interface RoutineEval {
@@ -53,9 +51,7 @@ export interface TimeEntry {
 
 export interface AppSettings {
   discordWebhookUrl: string;
-  darkMode: boolean;
   username: string;
-  colorTheme?: ColorTheme;
 }
 
 export interface ScheduleBlock {

@@ -86,7 +86,7 @@ function Clock24({ entries, colorMap, statusText, isTracking, activeRoutineIcon,
   });
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[310px] mx-auto">
+    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="24시간 트래킹 시계" className="w-full max-w-[310px] mx-auto">
       <circle cx={cx} cy={cy} r={outerR} fill="none" className="stroke-border" strokeWidth={1} />
       <circle cx={cx} cy={cy} r={innerR} fill="none" className="stroke-border" strokeWidth={1} />
 
@@ -94,7 +94,7 @@ function Clock24({ entries, colorMap, statusText, isTracking, activeRoutineIcon,
         <g key={t.hour}>
           <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} className="stroke-text-tertiary" strokeWidth={t.hour % 6 === 0 ? 1.5 : 0.5} />
           {t.hour % 3 === 0 && (
-            <text x={t.lx} y={t.ly} textAnchor="middle" dominantBaseline="central" className="fill-text-tertiary text-[9px]">
+            <text x={t.lx} y={t.ly} textAnchor="middle" dominantBaseline="central" className="fill-text-tertiary text-[12px]">
               {t.hour}
             </text>
           )}
@@ -128,12 +128,11 @@ function Clock24({ entries, colorMap, statusText, isTracking, activeRoutineIcon,
               {activeRoutineIcon}
             </text>
           )}
-          <text x={cx} y={cy + (activeRoutineIcon.startsWith('lucide:') ? -4 : 4)} textAnchor="middle" dominantBaseline="central" className="fill-text-primary font-medium" style={{ fontSize: 11 }}>
+          <text x={cx} y={cy + (activeRoutineIcon.startsWith('lucide:') ? -4 : 4)} textAnchor="middle" dominantBaseline="central" className="fill-text-primary font-medium" style={{ fontSize: 12 }}>
             {activeRoutineName.length > 8 ? activeRoutineName.slice(0, 8) + '…' : activeRoutineName}
           </text>
-          <text x={cx} y={cy + 22} textAnchor="middle" dominantBaseline="central" className="fill-primary-600 font-semibold" style={{ fontSize: 10 }}>
+          <text x={cx} y={cy + 22} textAnchor="middle" dominantBaseline="central" className="fill-primary-600 font-semibold animate-pulse" style={{ fontSize: 12 }}>
             트래킹 중
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite" />
           </text>
         </g>
       ) : (
@@ -142,13 +141,10 @@ function Clock24({ entries, colorMap, statusText, isTracking, activeRoutineIcon,
           y={cy}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-text-primary font-semibold"
+          className={`fill-text-primary font-semibold ${isTracking ? 'animate-pulse' : ''}`}
           style={{ fontSize: 13 }}
         >
           {statusText}
-          {isTracking && (
-            <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite" />
-          )}
         </text>
       )}
     </svg>
@@ -309,12 +305,13 @@ export default function TrackingTab() {
   const weekLabel = `${format(weekDays[0], 'M월 d일', { locale: ko })} ~ ${format(weekDays[6], 'M월 d일', { locale: ko })}`;
 
   return (
-    <div className="px-4 pt-5 pb-4">
+    <div className="pt-5 pb-4">
       {/* 일간/주간 뷰 토글 */}
       <div className="flex bg-surface-tertiary rounded-full p-1 mb-4">
         <button
           onClick={() => setViewMode('daily')}
-          className={`flex-1 py-1.5 rounded-full text-[12px] font-semibold transition-all ${
+          aria-pressed={viewMode === 'daily'}
+          className={`flex-1 min-h-[44px] rounded-full text-[12px] font-semibold transition ${
             viewMode === 'daily'
               ? 'bg-surface text-text-primary shadow-sm'
               : 'text-text-tertiary'
@@ -324,7 +321,8 @@ export default function TrackingTab() {
         </button>
         <button
           onClick={() => setViewMode('weekly')}
-          className={`flex-1 py-1.5 rounded-full text-[12px] font-semibold transition-all ${
+          aria-pressed={viewMode === 'weekly'}
+          className={`flex-1 min-h-[44px] rounded-full text-[12px] font-semibold transition ${
             viewMode === 'weekly'
               ? 'bg-surface text-text-primary shadow-sm'
               : 'text-text-tertiary'
@@ -339,19 +337,21 @@ export default function TrackingTab() {
         <div className="flex items-center justify-between mb-4">
           <button
             onClick={() => setSelectedDate(subDays(selectedDate, 1))}
-            className="p-2 rounded-xl bg-surface-secondary border border-border active:scale-95 transition-transform"
+            aria-label="이전 날짜"
+            className="tap rounded-xl bg-surface-secondary border border-border active:scale-95 transition-transform"
           >
             <ChevronLeft size={16} className="text-text-secondary" />
           </button>
           <button
             onClick={() => setSelectedDate(new Date())}
-            className={`text-[14px] font-semibold transition-colors ${isToday ? 'text-primary-600' : 'text-text-primary'}`}
+            className={`tap px-3 text-[14px] font-semibold transition-colors ${isToday ? 'text-primary-600' : 'text-text-primary'}`}
           >
             {isToday ? '오늘' : formatDisplayDate(selectedDate)}
           </button>
           <button
             onClick={() => setSelectedDate(addDays(selectedDate, 1))}
-            className="p-2 rounded-xl bg-surface-secondary border border-border active:scale-95 transition-transform"
+            aria-label="다음 날짜"
+            className="tap rounded-xl bg-surface-secondary border border-border active:scale-95 transition-transform"
             disabled={isToday}
           >
             <ChevronRight size={16} className={isToday ? 'text-text-tertiary' : 'text-text-secondary'} />
@@ -361,19 +361,21 @@ export default function TrackingTab() {
         <div className="flex items-center justify-between mb-4">
           <button
             onClick={() => setSelectedWeekDate(subWeeks(selectedWeekDate, 1))}
-            className="p-2 rounded-xl bg-surface-secondary border border-border active:scale-95 transition-transform"
+            aria-label="이전 주"
+            className="tap rounded-xl bg-surface-secondary border border-border active:scale-95 transition-transform"
           >
             <ChevronLeft size={16} className="text-text-secondary" />
           </button>
           <button
             onClick={() => setSelectedWeekDate(new Date())}
-            className={`text-[14px] font-semibold transition-colors ${isCurrentWeek ? 'text-primary-600' : 'text-text-primary'}`}
+            className={`tap px-3 text-[14px] font-semibold transition-colors ${isCurrentWeek ? 'text-primary-600' : 'text-text-primary'}`}
           >
             {isCurrentWeek ? '이번 주' : weekLabel}
           </button>
           <button
             onClick={() => setSelectedWeekDate(addWeeks(selectedWeekDate, 1))}
-            className="p-2 rounded-xl bg-surface-secondary border border-border active:scale-95 transition-transform"
+            aria-label="다음 주"
+            className="tap rounded-xl bg-surface-secondary border border-border active:scale-95 transition-transform"
             disabled={isCurrentWeek}
           >
             <ChevronRight size={16} className={isCurrentWeek ? 'text-text-tertiary' : 'text-text-secondary'} />
@@ -405,7 +407,8 @@ export default function TrackingTab() {
             <div className="flex bg-surface-tertiary rounded-full p-1 mt-3">
               <button
                 onClick={() => setMode('routine')}
-                className={`flex-1 py-1.5 rounded-full text-[12px] font-semibold transition-all ${
+                aria-pressed={mode === 'routine'}
+                className={`flex-1 min-h-[44px] rounded-full text-[12px] font-semibold transition ${
                   mode === 'routine'
                     ? 'bg-surface text-text-primary shadow-sm'
                     : 'text-text-tertiary'
@@ -415,7 +418,8 @@ export default function TrackingTab() {
               </button>
               <button
                 onClick={() => setMode('available')}
-                className={`flex-1 py-1.5 rounded-full text-[12px] font-semibold transition-all ${
+                aria-pressed={mode === 'available'}
+                className={`flex-1 min-h-[44px] rounded-full text-[12px] font-semibold transition ${
                   mode === 'available'
                     ? 'bg-surface text-text-primary shadow-sm'
                     : 'text-text-tertiary'
@@ -436,9 +440,11 @@ export default function TrackingTab() {
                   const color = colorMap[routine.id];
 
                   return (
-                    <div key={routine.id} className={`flex items-center gap-3 p-3 rounded-xl border transition-all ${isActive ? 'bg-primary-50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-surface-secondary border-border'}`}>
-                      <div
-                        className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
+                    <div key={routine.id} className={`flex items-center gap-3 p-3 rounded-xl border transition ${isActive ? 'bg-primary-50 border-primary-200' : 'bg-surface-secondary border-border'}`}>
+                      <button
+                        type="button"
+                        className="flex items-center gap-3 min-w-0 flex-1 min-h-[44px] text-left"
+                        aria-label={`${routine.name} 시간 기록 열기`}
                         onClick={() => setSelectedRoutineId(routine.id)}
                       >
                         <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
@@ -449,12 +455,13 @@ export default function TrackingTab() {
                         <span className="text-[12px] font-mono text-text-secondary flex-shrink-0">
                           {cumMs > 0 ? formatDuration(cumMs) : '--'}
                         </span>
-                      </div>
+                      </button>
 
                       {isToday && (
                         <button
                           onClick={() => toggleTracking(routine.id)}
-                          className={`p-2 rounded-lg transition-all flex-shrink-0 ${
+                          aria-label={`${routine.name} 트래킹 ${isActive ? '정지' : '시작'}`}
+                          className={`tap rounded-lg transition flex-shrink-0 ${
                             isActive
                               ? 'bg-red-500 text-white active:scale-95'
                               : 'bg-primary-600 text-white active:scale-95'
@@ -469,8 +476,8 @@ export default function TrackingTab() {
               </div>
 
               {routineTotalTime > 0 && (
-                <div className="p-4 rounded-2xl bg-surface-secondary border border-border">
-                  <h3 className="font-semibold text-[13px] text-text-secondary mb-3 uppercase tracking-wide">일일 누적 시간</h3>
+                <div className="p-4 rounded-xl bg-surface-secondary border border-border">
+                  <h2 className="font-semibold text-[13px] text-text-secondary mb-3">일일 누적 시간</h2>
                   <div className="space-y-2">
                     {activeRoutines
                       .filter((r) => (cumulativeTime[r.id] || 0) > 0)
@@ -487,10 +494,10 @@ export default function TrackingTab() {
                                 {routine.icon && <IconDisplay icon={routine.icon} size={13} />}
                                 <span className="text-[12px] font-medium text-text-primary">{routine.name}</span>
                               </div>
-                              <span className="text-[11px] font-mono text-text-secondary">{formatDuration(ms)}</span>
+                              <span className="text-[12px] font-mono text-text-secondary">{formatDuration(ms)}</span>
                             </div>
                             <div className="h-2 rounded-full bg-surface-tertiary overflow-hidden">
-                              <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: color }} />
+                              <div className="h-full rounded-full transition" style={{ width: `${pct}%`, backgroundColor: color }} />
                             </div>
                           </div>
                         );
@@ -504,10 +511,12 @@ export default function TrackingTab() {
           {/* Available time mode */}
           {mode === 'available' && (
             <div className="space-y-4">
-              <div className={`p-4 rounded-2xl border transition-all ${isAvailableActive ? 'bg-primary-50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-surface-secondary border-border'}`}>
+              <div className={`p-4 rounded-xl border transition ${isAvailableActive ? 'bg-primary-50 border-primary-200' : 'bg-surface-secondary border-border'}`}>
                 <div className="flex items-center gap-3">
-                  <div
-                    className="flex items-center gap-2 flex-1 cursor-pointer min-w-0"
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 flex-1 min-w-0 min-h-[44px] text-left"
+                    aria-label="가용시간 기록 열기"
                     onClick={() => setSelectedRoutineId(AVAILABLE_ROUTINE_ID)}
                   >
                     <Clock size={18} className="text-text-tertiary" />
@@ -515,11 +524,12 @@ export default function TrackingTab() {
                     <span className="text-[13px] font-mono text-text-secondary ml-auto">
                       {availableCumMs > 0 ? formatDuration(availableCumMs) : '--'}
                     </span>
-                  </div>
+                  </button>
                   {isToday && (
                     <button
                       onClick={() => toggleTracking(AVAILABLE_ROUTINE_ID)}
-                      className={`p-2.5 rounded-xl transition-all flex-shrink-0 ${
+                      aria-label={`가용시간 트래킹 ${isAvailableActive ? '정지' : '시작'}`}
+                      className={`tap rounded-xl transition flex-shrink-0 ${
                         isAvailableActive
                           ? 'bg-red-500 text-white active:scale-95'
                           : 'bg-primary-600 text-white active:scale-95'
@@ -542,7 +552,8 @@ export default function TrackingTab() {
           <div className="flex bg-surface-tertiary rounded-full p-1 mb-5">
             <button
               onClick={() => setMode('routine')}
-              className={`flex-1 py-1.5 rounded-full text-[12px] font-semibold transition-all ${
+                aria-pressed={mode === 'routine'}
+              className={`flex-1 min-h-[44px] rounded-full text-[12px] font-semibold transition ${
                 mode === 'routine'
                   ? 'bg-surface text-text-primary shadow-sm'
                   : 'text-text-tertiary'
@@ -552,7 +563,8 @@ export default function TrackingTab() {
             </button>
             <button
               onClick={() => setMode('available')}
-              className={`flex-1 py-1.5 rounded-full text-[12px] font-semibold transition-all ${
+                aria-pressed={mode === 'available'}
+              className={`flex-1 min-h-[44px] rounded-full text-[12px] font-semibold transition ${
                 mode === 'available'
                   ? 'bg-surface text-text-primary shadow-sm'
                   : 'text-text-tertiary'
@@ -564,7 +576,7 @@ export default function TrackingTab() {
 
           {/* 주간 총 트래킹 시간 */}
           {currentWeeklyTotalTime > 0 && (
-            <div className="p-4 rounded-2xl bg-primary-50 dark:bg-primary-900/10 border border-primary-200 dark:border-primary-800 mb-5">
+            <div className="p-4 rounded-xl bg-primary-50 border border-primary-200 mb-5">
               <p className="text-center text-[12px] text-text-tertiary">
                 {isCurrentWeek ? '이번 주' : weekLabel} 총 트래킹
               </p>
@@ -575,8 +587,8 @@ export default function TrackingTab() {
           )}
 
           {/* 요일별 트래킹 현황 */}
-          <div className="p-4 rounded-2xl bg-surface-secondary border border-border mb-5">
-            <h3 className="font-semibold text-[13px] text-text-secondary mb-3 uppercase tracking-wide">요일별 트래킹</h3>
+          <div className="p-4 rounded-xl bg-surface-secondary border border-border mb-5">
+            <h2 className="font-semibold text-[13px] text-text-secondary mb-3">요일별 트래킹</h2>
             <div className="grid grid-cols-7 gap-1">
               {weekDays.map((day) => {
                 const dayStr = formatDate(day);
@@ -587,20 +599,20 @@ export default function TrackingTab() {
                 const isCurrentDay = dayStr === todayStr;
                 return (
                   <div key={dayStr} className="flex flex-col items-center gap-1">
-                    <span className={`text-[10px] font-medium ${isCurrentDay ? 'text-primary-600' : 'text-text-tertiary'}`}>{dayLabel}</span>
+                    <span className={`text-[12px] font-medium ${isCurrentDay ? 'text-primary-600' : 'text-text-tertiary'}`}>{dayLabel}</span>
                     <div className="w-full h-16 rounded-lg bg-surface-tertiary overflow-hidden flex flex-col justify-end">
                       {dayMs > 0 && (
                         <div
-                          className="w-full rounded-lg transition-all"
+                          className="w-full rounded-lg transition"
                           style={{
                             height: `${pct}%`,
-                            backgroundColor: isCurrentDay ? '#6366f1' : '#94a3b8',
+                            backgroundColor: isCurrentDay ? 'var(--ds-accent)' : 'var(--color-level-none)',
                             opacity: 0.8,
                           }}
                         />
                       )}
                     </div>
-                    <span className="text-[9px] font-mono text-text-tertiary">
+                    <span className="text-[12px] font-mono text-text-tertiary">
                       {dayMs > 0 ? formatDuration(dayMs) : '--'}
                     </span>
                   </div>
@@ -611,8 +623,8 @@ export default function TrackingTab() {
 
           {/* 주간 루틴별 누적 시간 */}
           {mode === 'routine' && weeklyRoutineTotalTime > 0 && (
-            <div className="p-4 rounded-2xl bg-surface-secondary border border-border mb-5">
-              <h3 className="font-semibold text-[13px] text-text-secondary mb-3 uppercase tracking-wide">루틴별 주간 누적</h3>
+            <div className="p-4 rounded-xl bg-surface-secondary border border-border mb-5">
+              <h2 className="font-semibold text-[13px] text-text-secondary mb-3">루틴별 주간 누적</h2>
               <div className="space-y-2">
                 {activeRoutines
                   .filter((r) => (weeklyCumulativeTime[r.id] || 0) > 0)
@@ -629,10 +641,10 @@ export default function TrackingTab() {
                             {routine.icon && <IconDisplay icon={routine.icon} size={13} />}
                             <span className="text-[12px] font-medium text-text-primary">{routine.name}</span>
                           </div>
-                          <span className="text-[11px] font-mono text-text-secondary">{formatDuration(ms)}</span>
+                          <span className="text-[12px] font-mono text-text-secondary">{formatDuration(ms)}</span>
                         </div>
                         <div className="h-2 rounded-full bg-surface-tertiary overflow-hidden">
-                          <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: color }} />
+                          <div className="h-full rounded-full transition" style={{ width: `${pct}%`, backgroundColor: color }} />
                         </div>
                       </div>
                     );
@@ -643,7 +655,7 @@ export default function TrackingTab() {
 
           {/* 주간 가용시간 */}
           {mode === 'available' && (
-            <div className="p-4 rounded-2xl bg-surface-secondary border border-border mb-5">
+            <div className="p-4 rounded-xl bg-surface-secondary border border-border mb-5">
               <div className="flex items-center gap-3">
                 <Clock size={20} className="text-text-tertiary" />
                 <div className="flex-1">
@@ -672,7 +684,7 @@ export default function TrackingTab() {
           routine = {
             id: AVAILABLE_ROUTINE_ID,
             name: '가용시간',
-            icon: '⏱️',
+            icon: 'lucide:Timer',
             color: AVAILABLE_COLOR,
             keywords: [] as string[],
             order: 0,

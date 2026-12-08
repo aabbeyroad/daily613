@@ -1,9 +1,11 @@
 import { useState, useRef } from 'react';
 import { format, startOfWeek, addDays } from 'date-fns';
 import { ko } from 'date-fns/locale';
-import { X, Check, ChevronLeft, ChevronRight, ChevronLeft as Back, ThumbsUp, Minus, ThumbsDown } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Plus, ThumbsUp, Minus, ThumbsDown } from 'lucide-react';
 import { useRoutineStore } from '../../stores/routineStore';
 import { IconDisplay } from '../settings/RoutineForm';
+import { Button, Modal } from '../ui/primitives';
+import { EVAL_COLORS, tint } from '../../constants/levels';
 import type { ScheduleBlock } from '../../types';
 
 // 오전 3시부터 23:30까지 30분 단위: 42 슬롯
@@ -24,7 +26,8 @@ const formatHour = (h: number) => {
 };
 
 const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'];
-const CELL_H     = 12;    // px per 30-min slot
+const CELL_H     = 16;    // px per 30-min slot
+const DEFAULT_FIRST_SLOT = 6; // 06:00. 그 전 시간은 일정이 있거나 펼쳤을 때만 보인다
 const TIME_COL_W = 32;
 
 const MODES = [
@@ -38,6 +41,7 @@ const COLOR_PRESETS = [
   '#EF4444', '#F97316', '#EAB308', '#22C55E',
   '#3B82F6', '#A855F7', '#EC4899', '#14B8A6',
 ];
+const COLOR_NAMES = ['빨강', '주황', '노랑', '초록', '파랑', '보라', '분홍', '청록'];
 
 const REPEAT_OPTIONS = [
   { key: 'daily',   label: '매일 (1일 단위)',      days: [0, 1, 2, 3, 4, 5, 6] },
@@ -114,7 +118,7 @@ export default function WeeklyTab() {
   const currentWeekStart = startOfWeek(today, { weekStartsOn: 1 });
   const weekStart        = addDays(currentWeekStart, weekOffset * 7);
   const weekDays         = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const weekLabel        = `${format(weekDays[0], 'M월 d일', { locale: ko })} – ${format(weekDays[6], 'M월 d일', { locale: ko })}`;
+  const weekLabel        = `${format(weekDays[0], 'M월 d일', { locale: ko })} ~ ${format(weekDays[6], 'M월 d일', { locale: ko })}`;
 
   const goWeek = (delta: number) => {
     setWeekOffset(prev => prev + delta);
@@ -122,7 +126,10 @@ export default function WeeklyTab() {
     cancelDrag();
   };
 
-  const handleTouchStart = (e: React.TouchEvent) => { touchStartX.current = e.touches[0].clientX; };
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (modal || detailBlock || repeatModal) return; // 모달 안의 밀기는 주 이동이 아니다
+    touchStartX.current = e.touches[0].clientX;
+  };
   const handleTouchEnd   = (e: React.TouchEvent) => {
     if (touchStartX.current === null) return;
     const delta = e.changedTouches[0].clientX - touchStartX.current;
@@ -248,22 +255,30 @@ export default function WeeklyTab() {
     setRepeatModal(null);
   };
 
+  // ── 표시할 시간 범위 ────────────────────────────────
+  const [showEarly, setShowEarly] = useState(false);
+  const earliestSlot = Math.min(DEFAULT_FIRST_SLOT, ...scheduleBlocks.map(b => hourToSlot(b.startHour)));
+  const firstSlot    = showEarly ? 0 : Math.max(0, earliestSlot);
+  const visibleSlots = SLOTS.slice(firstSlot);
+  const addForSelectedDay = () => openModal(selectedDayOfWeek, 9, 10);
+
   // ── 렌더 ────────────────────────────────────────────
   return (
     <div onMouseLeave={cancelDrag} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
 
       {/* ━━━ 섹션 1: 오늘의 모드 배치표 ━━━ */}
-      <div className="mx-3 mt-3 mb-1 p-4 rounded-2xl" style={{ background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}>
+      <div className="mx-3 mt-3 mb-1 p-4 rounded-xl" style={{ background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}>
 
         {/* 헤더: 제목 + 날짜 이동 버튼 */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 mb-3">
           <h2 className="text-base font-bold" style={{ color: 'var(--ds-text-primary)' }}>
             오늘의 모드 배치표
           </h2>
           <div className="flex items-center gap-0.5">
             <button
               onClick={() => setDayOffset(prev => prev - 1)}
-              className="rounded-full p-1.5"
+              aria-label="이전 날짜"
+              className="tap rounded-full"
               style={{ color: 'var(--ds-text-secondary)', background: 'var(--ds-bg-tertiary)' }}
             >
               <ChevronLeft size={15} />
@@ -276,7 +291,8 @@ export default function WeeklyTab() {
             </span>
             <button
               onClick={() => setDayOffset(prev => prev + 1)}
-              className="rounded-full p-1.5"
+              aria-label="다음 날짜"
+              className="tap rounded-full"
               style={{ color: 'var(--ds-text-secondary)', background: 'var(--ds-bg-tertiary)' }}
             >
               <ChevronRight size={15} />
@@ -284,7 +300,7 @@ export default function WeeklyTab() {
             {!isSelectedToday && (
               <button
                 onClick={() => setDayOffset(0)}
-                className="text-[11px] font-semibold px-2 py-1 rounded-full ml-1"
+                className="tap text-[12px] font-semibold px-2 rounded-full ml-1"
                 style={{ color: 'var(--ds-accent)', background: 'var(--ds-bg-tertiary)' }}
               >
                 오늘
@@ -294,11 +310,12 @@ export default function WeeklyTab() {
         </div>
 
         {selectedDayBlocks.length === 0 ? (
-          <p className="text-xs py-3 text-center" style={{ color: 'var(--ds-text-tertiary)' }}>
-            {isSelectedToday
-              ? '오늘 배치된 일정이 없습니다. 아래 주간 배치표에서 추가하세요.'
-              : '이 날 배치된 일정이 없습니다.'}
-          </p>
+          <div className="flex flex-col items-center gap-2 py-2">
+            <p className="text-xs text-center" style={{ color: 'var(--ds-text-tertiary)' }}>
+              {isSelectedToday ? '오늘 배치된 일정이 없습니다.' : '이 날 배치된 일정이 없습니다.'}
+            </p>
+            <Button variant="secondary" size="sm" onClick={addForSelectedDay}><Plus size={14} />일정 추가</Button>
+          </div>
         ) : (
           <div className="flex flex-col gap-2">
             {selectedDayBlocks.map(block => {
@@ -320,27 +337,29 @@ export default function WeeklyTab() {
                     <p className="text-sm font-semibold truncate" style={{ color: 'var(--ds-text-primary)' }}>
                       {block.label || '(제목 없음)'}
                     </p>
-                    <p className="text-[11px]" style={{ color: 'var(--ds-text-tertiary)' }}>
-                      {formatHour(block.startHour)} – {formatHour(block.endHour)}
+                    <p className="text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>
+                      {formatHour(block.startHour)} ~ {formatHour(block.endHour)}
                     </p>
                   </div>
 
                   {/* 평가 버튼 */}
                   <div className="flex gap-1 flex-shrink-0">
                     {([
-                      { val: 'good' as EvalVal, icon: <ThumbsUp size={14} />,   color: '#22C55E' },
-                      { val: 'soso' as EvalVal, icon: <Minus size={14} />,       color: '#F59E0B' },
-                      { val: 'bad'  as EvalVal, icon: <ThumbsDown size={14} />, color: '#EF4444' },
-                    ]).map(({ val, icon, color }) => (
+                      { val: 'good' as EvalVal, icon: <ThumbsUp size={14} />,   color: EVAL_COLORS.good, name: '좋음' },
+                      { val: 'soso' as EvalVal, icon: <Minus size={14} />,       color: EVAL_COLORS.soso, name: '보통' },
+                      { val: 'bad'  as EvalVal, icon: <ThumbsDown size={14} />, color: EVAL_COLORS.bad, name: '아쉬움' },
+                    ]).map(({ val, icon, color, name }) => (
                       <button
                         key={val}
+                        aria-label={`${block.label || '제목 없는 일정'} ${name}`}
+                        aria-pressed={ev === val}
                         onClick={() => setEval(block.id, selectedDateStr, val)}
                         style={{
-                          width: 30, height: 30, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          background: ev === val ? color + '22' : 'var(--ds-bg-secondary)',
+                          width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          background: ev === val ? tint(color, 16) : 'var(--ds-bg-secondary)',
                           color:      ev === val ? color       : 'var(--ds-text-tertiary)',
-                          border:     `1.5px solid ${ev === val ? color + '88' : 'var(--ds-border)'}`,
-                          transition: 'all 0.15s',
+                          border:     `1.5px solid ${ev === val ? color : 'var(--ds-border)'}`,
+                          transition: 'background-color 0.15s, color 0.15s',
                         }}
                       >
                         {icon}
@@ -358,15 +377,11 @@ export default function WeeklyTab() {
           <textarea
             value={memos[selectedDateStr] ?? ''}
             onChange={e => saveMemo(selectedDateStr, e.target.value)}
-            placeholder="이 날의 메모를 남겨보세요..."
+            placeholder="이 날의 메모"
+            aria-label="이 날의 메모"
             rows={2}
-            className="w-full text-sm resize-none rounded-xl px-3 py-2 outline-none"
-            style={{
-              background: 'var(--ds-bg)',
-              border: '1px solid var(--ds-border)',
-              color: 'var(--ds-text-primary)',
-              lineHeight: 1.6,
-            }}
+            className="textarea w-full text-sm resize-none"
+            style={{ minHeight: 0 }}
           />
         </div>
       </div>
@@ -381,27 +396,41 @@ export default function WeeklyTab() {
           <p className="text-xs mt-0.5" style={{ color: 'var(--ds-text-tertiary)' }}>{weekLabel}</p>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={() => goWeek(-1)} className="rounded-full p-1.5" style={{ color: 'var(--ds-text-secondary)', background: 'var(--ds-bg-secondary)' }}>
+          <button onClick={() => goWeek(-1)} aria-label="이전 주" className="tap rounded-full" style={{ color: 'var(--ds-text-secondary)', background: 'var(--ds-bg-secondary)' }}>
             <ChevronLeft size={16} />
           </button>
           {weekOffset !== 0 && (
-            <button onClick={() => { setWeekOffset(0); setClickSelectStart(null); }} className="text-xs px-2 py-1 rounded-full font-medium" style={{ color: 'var(--ds-accent)', background: 'var(--ds-bg-secondary)' }}>
+            <button onClick={() => { setWeekOffset(0); setClickSelectStart(null); }} className="tap text-xs px-2 rounded-full font-medium" style={{ color: 'var(--ds-accent)', background: 'var(--ds-bg-secondary)' }}>
               오늘
             </button>
           )}
-          <button onClick={() => goWeek(1)} className="rounded-full p-1.5" style={{ color: 'var(--ds-text-secondary)', background: 'var(--ds-bg-secondary)' }}>
+          <button onClick={() => goWeek(1)} aria-label="다음 주" className="tap rounded-full" style={{ color: 'var(--ds-text-secondary)', background: 'var(--ds-bg-secondary)' }}>
             <ChevronRight size={16} />
           </button>
+        </div>
+      </div>
+
+      <div className="px-3 pb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs" style={{ color: 'var(--ds-text-secondary)' }}>
+          {scheduleBlocks.length === 0 ? '시작 칸과 끝 칸을 차례로 누르면 일정이 추가돼요.' : '요일을 누르면 반복 설정을 할 수 있어요.'}
+        </p>
+        <div className="flex gap-2">
+          {earliestSlot > 0 && (
+            <Button variant="ghost" size="sm" aria-pressed={showEarly} onClick={() => setShowEarly(v => !v)}>
+              {showEarly ? '새벽 접기' : '03시부터'}
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={addForSelectedDay}><Plus size={14} />일정 추가</Button>
         </div>
       </div>
 
       {/* 요일 헤더 (sticky) */}
       <div className="flex sticky z-10" style={{ top: 0, background: 'var(--ds-bg)', borderBottom: '1px solid var(--ds-border)', paddingLeft: TIME_COL_W }}>
         {weekDays.map((day, i) => (
-          <div key={i} className="flex-1 text-center py-1.5" style={{ cursor: 'pointer' }} onClick={() => setRepeatModal({ dayOfWeek: i })}>
-            <div className="text-[11px] font-semibold leading-tight" style={{ color: i >= 5 ? '#EF4444' : 'var(--ds-text-secondary)' }}>{DAY_LABELS[i]}</div>
-            <div className="text-[10px] leading-tight" style={{ color: 'var(--ds-text-tertiary)' }}>{format(day, 'd')}</div>
-          </div>
+          <button type="button" key={i} className="flex-1 min-h-[44px] text-center py-1.5" aria-label={`${DAY_LABELS[i]}요일 반복 설정`} onClick={() => setRepeatModal({ dayOfWeek: i })}>
+            <div className="text-[12px] font-semibold leading-tight" style={{ color: i >= 5 ? 'var(--ds-danger)' : 'var(--ds-text-secondary)' }}>{DAY_LABELS[i]}</div>
+            <div className="text-[12px] leading-tight" style={{ color: 'var(--ds-text-tertiary)' }}>{format(day, 'd')}</div>
+          </button>
         ))}
       </div>
 
@@ -409,10 +438,10 @@ export default function WeeklyTab() {
       <div className="flex" style={{ paddingBottom: 8 }} onMouseUp={() => { if (dragOriginRef.current) cancelDrag(); }}>
         {/* 시간 레이블 */}
         <div style={{ width: TIME_COL_W, flexShrink: 0 }}>
-          {SLOTS.map(slot => (
+          {visibleSlots.map(slot => (
             <div key={slot} style={{ height: CELL_H }} className="flex items-start justify-end pr-1">
               {slot % 2 === 0 && (
-                <span className="text-[9px] leading-none pt-0.5" style={{ color: 'var(--ds-text-tertiary)' }}>
+                <span className="text-[12px] leading-none pt-0.5" style={{ color: 'var(--ds-text-tertiary)' }}>
                   {String(Math.floor(slotToHour(slot))).padStart(2, '0')}
                 </span>
               )}
@@ -424,15 +453,15 @@ export default function WeeklyTab() {
         {Array.from({ length: 7 }, (_, day) => (
           <div key={day} className="flex-1 relative" style={{ borderLeft: '1px solid var(--ds-border)' }}>
             {/* 셀 */}
-            {SLOTS.map((slot, i) => (
+            {visibleSlots.map((slot) => (
               <div
                 key={slot}
                 style={{
                   height: CELL_H,
-                  background: isCellHighlighted(day, slot) ? 'rgba(54,90,168,0.22)' : 'transparent',
+                  background: isCellHighlighted(day, slot) ? 'rgba(0,117,74,0.22)' : 'transparent',
                   borderBottom:
-                    i % 12 === 11 ? '1px dashed var(--ds-border)' :  // 6시간마다
-                    i % 2  === 1  ? '1px solid rgba(122,136,164,0.1)' : 'none', // 정시마다
+                    slot % 12 === 11 ? '1px dashed var(--ds-border)' :  // 6시간마다
+                    slot % 2  === 1  ? '1px solid rgba(122,136,164,0.1)' : 'none', // 정시마다
                   userSelect: 'none',
                   cursor: 'crosshair',
                 }}
@@ -445,25 +474,22 @@ export default function WeeklyTab() {
 
             {/* 스케줄 블록 */}
             {scheduleBlocks.filter(b => b.dayOfWeek === day).map(block => {
-              const topSlot   = hourToSlot(block.startHour);
+              const topSlot   = hourToSlot(block.startHour) - firstSlot;
               const spanSlots = (block.endHour - block.startHour) * 2;
               const blockH    = spanSlots * CELL_H - 2;
 
-              // 블록 높이 기반으로 표시 가능한 루틴 수 계산
-              const LABEL_H   = 13; // 라벨 줄 높이 (px)
-              const ROUTINE_H = 10; // 루틴 한 줄 높이 (px)
-              const MORE_H    =  9; // "+N개" 표시 줄 높이 (px)
-              const hasRoutines = spanSlots >= 2 && block.routineIds.length > 0;
-              const avail = hasRoutines ? blockH - (spanSlots >= 2 ? LABEL_H : 0) : 0;
-              const allFit = avail >= block.routineIds.length * ROUTINE_H;
-              const budget = allFit ? avail : avail - MORE_H;
-              const maxVisible  = hasRoutines ? Math.max(0, Math.floor(budget / ROUTINE_H)) : 0;
-              const visibleIds  = block.routineIds.slice(0, maxVisible);
-              const hiddenCount = block.routineIds.length - visibleIds.length;
+              // 칸이 좁아 루틴 이름 대신 개수만 보여준다. 이름은 블록을 누르면 보인다
+              const LINE_H = 15;
+              const routineCount = block.routineIds.filter(id => routines.some(r => r.id === id)).length;
+              const showCount    = routineCount > 0 && blockH >= LINE_H * 2;
+              const labelLines   = Math.max(1, Math.floor(blockH / LINE_H) - (showCount ? 1 : 0));
 
               return (
-                <div
+                <button
+                  type="button"
                   key={block.id}
+                  aria-label={`${DAY_LABELS[day]}요일 ${formatHour(block.startHour)} ${block.label || '제목 없는 일정'} 상세`}
+                  className="flex flex-col items-stretch text-left"
                   style={{
                     position: 'absolute',
                     top: topSlot * CELL_H + 1,
@@ -476,22 +502,16 @@ export default function WeeklyTab() {
                   onClick={e => { e.stopPropagation(); setDetailBlock(block); }}
                 >
                   {spanSlots >= 2 && (
-                    <p className="text-[9px] font-bold px-1 mt-0.5 truncate leading-tight" style={{ color: '#fff' }}>
+                    <span className="text-[12px] font-bold px-0.5 break-all overflow-hidden" style={{ color: 'var(--ds-text-primary)', lineHeight: `${LINE_H}px`, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: labelLines }}>
                       {block.label || '─'}
-                    </p>
+                    </span>
                   )}
-                  {visibleIds.map(id => {
-                    const r = routines.find(r => r.id === id);
-                    return r ? (
-                      <p key={id} className="text-[8px] px-1 truncate leading-tight" style={{ color: 'rgba(255,255,255,0.85)' }}>{r.name}</p>
-                    ) : null;
-                  })}
-                  {hiddenCount > 0 && (
-                    <p className="text-[7px] px-1 leading-none" style={{ color: 'rgba(255,255,255,0.6)', position: 'absolute', bottom: 2, right: 3 }}>
-                      +{hiddenCount}개
-                    </p>
+                  {showCount && (
+                    <span className="block text-[12px] px-0.5 whitespace-nowrap overflow-hidden" style={{ color: 'var(--ds-text-secondary)', lineHeight: `${LINE_H}px` }}>
+                      루틴{routineCount}
+                    </span>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -501,7 +521,7 @@ export default function WeeklyTab() {
       {/* 범위 선택 안내 토스트 */}
       {clickSelectStart && (
         <div className="fixed bottom-24 left-0 right-0 flex justify-center pointer-events-none z-20">
-          <div className="text-xs px-4 py-2 rounded-full" style={{ background: 'rgba(0,0,0,0.72)', color: '#fff' }}>
+          <div className="text-xs px-4 py-2 rounded-full" style={{ background: 'var(--ds-toast)', color: 'var(--ds-on-accent)' }}>
             종료 셀을 탭하거나 드래그하여 범위 완성
           </div>
         </div>
@@ -509,179 +529,150 @@ export default function WeeklyTab() {
 
       {/* 반복 설정 모달 */}
       {repeatModal && (
-        <div className="modal-backdrop" onClick={() => setRepeatModal(null)}>
-          <div className="modal-sheet w-full" onClick={e => e.stopPropagation()}>
-            <div className="modal-sheet__header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {repeatModal.pendingOptionKey && (
-                  <button onClick={() => setRepeatModal({ dayOfWeek: repeatModal.dayOfWeek })} style={{ color: 'var(--ds-text-tertiary)', marginRight: 2 }}>
-                    <Back size={18} />
+        <Modal
+          open
+          size="sm"
+          title={`${DAY_LABELS[repeatModal.dayOfWeek]}요일 ${repeatModal.pendingOptionKey ? '적용 범위' : '반복 설정'}`}
+          description={repeatModal.pendingOptionKey
+            ? `「${REPEAT_OPTIONS.find(o => o.key === repeatModal.pendingOptionKey)?.label}」을 어느 기간에 적용할까요?`
+            : `${DAY_LABELS[repeatModal.dayOfWeek]}요일의 일정을 아래 단위로 복사합니다.`}
+          onClose={() => setRepeatModal(null)}
+        >
+          <div className="flex flex-col gap-2">
+            {!repeatModal.pendingOptionKey ? REPEAT_OPTIONS.map(opt => (
+              <button key={opt.key} className="min-h-[48px] text-sm font-medium text-left px-4 py-3 rounded-xl"
+                style={{ background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-primary)', border: '1px solid var(--ds-border)' }}
+                onClick={() => setRepeatModal({ dayOfWeek: repeatModal.dayOfWeek, pendingOptionKey: opt.key })}>
+                {opt.label}
+              </button>
+            )) : (
+              <>
+                {SCOPE_OPTIONS.map(scope => (
+                  <button key={scope.key} className="text-left px-4 py-3 rounded-xl"
+                    style={{ background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}
+                    onClick={() => applyRepeat(repeatModal.dayOfWeek, repeatModal.pendingOptionKey!)}>
+                    <div className="text-sm font-medium" style={{ color: 'var(--ds-text-primary)' }}>{scope.label}</div>
+                    <div className="text-xs mt-0.5" style={{ color: 'var(--ds-text-tertiary)' }}>{scope.desc}</div>
                   </button>
-                )}
-                <h3 className="modal-sheet__title" style={{ fontSize: 18 }}>
-                  {repeatModal.pendingOptionKey ? `${DAY_LABELS[repeatModal.dayOfWeek]}요일 적용 범위` : `${DAY_LABELS[repeatModal.dayOfWeek]}요일 반복 설정`}
-                </h3>
-              </div>
-              <button onClick={() => setRepeatModal(null)} style={{ color: 'var(--ds-text-tertiary)' }}><X size={18} /></button>
-            </div>
-            <div className="modal-sheet__content" style={{ paddingTop: 0 }}>
-              {!repeatModal.pendingOptionKey && (
-                <>
-                  <p className="text-xs mb-4" style={{ color: 'var(--ds-text-secondary)' }}>{DAY_LABELS[repeatModal.dayOfWeek]}요일의 일정을 아래 단위로 복사합니다.</p>
-                  <div className="flex flex-col gap-2">
-                    {REPEAT_OPTIONS.map(opt => (
-                      <button key={opt.key} className="text-sm font-medium text-left px-4 py-3 rounded-xl"
-                        style={{ background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-primary)', border: '1px solid var(--ds-border)' }}
-                        onClick={() => setRepeatModal({ dayOfWeek: repeatModal.dayOfWeek, pendingOptionKey: opt.key })}>
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-              {repeatModal.pendingOptionKey && (
-                <>
-                  <p className="text-xs mb-4" style={{ color: 'var(--ds-text-secondary)' }}>
-                    「{REPEAT_OPTIONS.find(o => o.key === repeatModal.pendingOptionKey)?.label}」을 어느 기간에 적용할까요?
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    {SCOPE_OPTIONS.map(scope => (
-                      <button key={scope.key} className="text-left px-4 py-3 rounded-xl"
-                        style={{ background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}
-                        onClick={() => applyRepeat(repeatModal.dayOfWeek, repeatModal.pendingOptionKey!)}>
-                        <div className="text-sm font-medium" style={{ color: 'var(--ds-text-primary)' }}>{scope.label}</div>
-                        <div className="text-xs mt-0.5" style={{ color: 'var(--ds-text-tertiary)' }}>{scope.desc}</div>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+                ))}
+                <Button variant="ghost" size="sm" onClick={() => setRepeatModal({ dayOfWeek: repeatModal.dayOfWeek })}>
+                  <ChevronLeft size={14} />단위 다시 고르기
+                </Button>
+              </>
+            )}
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* 블록 상세 패널 */}
       {detailBlock && (
-        <div className="modal-backdrop" onClick={() => setDetailBlock(null)}>
-          <div className="modal-sheet w-full" onClick={e => e.stopPropagation()}>
-            <div className="modal-sheet__header" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 14, height: 14, borderRadius: '50%', backgroundColor: detailBlock.color, flexShrink: 0 }} />
-              <h3 className="modal-sheet__title flex-1" style={{ fontSize: 18 }}>{detailBlock.label || '(제목 없음)'}</h3>
-              <button onClick={() => setDetailBlock(null)} style={{ color: 'var(--ds-text-tertiary)' }}><X size={18} /></button>
+        <Modal
+          open
+          size="sm"
+          title={detailBlock.label || '(제목 없음)'}
+          description={`${DAY_LABELS[detailBlock.dayOfWeek]}요일 ${formatHour(detailBlock.startHour)} ~ ${formatHour(detailBlock.endHour)}`}
+          onClose={() => setDetailBlock(null)}
+          footer={
+            <>
+              <Button variant="secondary" size="lg" fullWidth onClick={() => openEdit(detailBlock)}>수정</Button>
+              <Button variant="danger" size="lg" onClick={() => { deleteScheduleBlock(detailBlock.id); setDetailBlock(null); }}>삭제</Button>
+            </>
+          }
+        >
+          {detailBlock.routineIds.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold mb-2" style={{ color: 'var(--ds-text-tertiary)' }}>배치된 루틴</p>
+              <div className="flex flex-wrap gap-1.5">
+                {detailBlock.routineIds.map(id => {
+                  const r = routines.find(r => r.id === id);
+                  return r ? (
+                    <span key={id} className="flex items-center gap-1 text-xs px-2 py-1 rounded-full" style={{ background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-primary)' }}>
+                      <IconDisplay icon={r.icon} size={12} />{r.name}
+                    </span>
+                  ) : null;
+                })}
+              </div>
             </div>
-            <div className="modal-sheet__content" style={{ paddingTop: 0 }}>
-              <p className="text-xs mb-3" style={{ color: 'var(--ds-text-secondary)' }}>
-                {DAY_LABELS[detailBlock.dayOfWeek]}요일&nbsp;{formatHour(detailBlock.startHour)} – {formatHour(detailBlock.endHour)}
-              </p>
-              {detailBlock.routineIds.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold mb-2" style={{ color: 'var(--ds-text-tertiary)' }}>배치된 루틴</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {detailBlock.routineIds.map(id => {
-                      const r = routines.find(r => r.id === id);
-                      return r ? (
-                        <span key={id} className="flex items-center gap-1 text-xs px-2 py-1 rounded-full" style={{ background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-primary)' }}>
-                          <IconDisplay icon={r.icon} size={12} />{r.name}
-                        </span>
-                      ) : null;
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="modal-sheet__footer">
-              <button className="button button--secondary button--md flex-1" onClick={() => openEdit(detailBlock)}>수정</button>
-              <button className="button button--danger button--md" onClick={() => { deleteScheduleBlock(detailBlock.id); setDetailBlock(null); }}>삭제</button>
-            </div>
-          </div>
-        </div>
+          )}
+        </Modal>
       )}
 
       {/* 블록 생성/수정 모달 */}
       {modal && (
-        <div className="modal-backdrop" onClick={() => setModal(null)}>
-          <div className="modal-sheet w-full" onClick={e => e.stopPropagation()}>
-            <div className="modal-sheet__header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h3 className="modal-sheet__title" style={{ fontSize: 18 }}>{modal.editId ? '일정 수정' : '일정 추가'}</h3>
-              <button onClick={() => setModal(null)} style={{ color: 'var(--ds-text-tertiary)' }}><X size={18} /></button>
-            </div>
-            <div className="modal-sheet__content" style={{ paddingTop: 0 }}>
-
-              {/* 시간 선택 */}
-              <div className="field" style={{ marginBottom: 16 }}>
-                <label className="field__label">시간</label>
-                <div className="flex items-center gap-2" style={{ marginTop: 6 }}>
-                  <select value={formStartHour}
-                    onChange={e => { const h = Number(e.target.value); setFormStartHour(h); if (h >= formEndHour) setFormEndHour(h + 0.5); }}
-                    className="text-sm rounded-lg px-2 py-1.5 flex-1"
-                    style={{ background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-primary)', border: '1px solid var(--ds-border)' }}>
-                    {TIME_OPTIONS.filter(h => h < 24).map(h => <option key={h} value={h}>{formatHour(h)}</option>)}
-                  </select>
-                  <span className="text-sm" style={{ color: 'var(--ds-text-secondary)' }}>~</span>
-                  <select value={formEndHour}
-                    onChange={e => { const h = Number(e.target.value); setFormEndHour(h); if (h <= formStartHour) setFormStartHour(h - 0.5); }}
-                    className="text-sm rounded-lg px-2 py-1.5 flex-1"
-                    style={{ background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-primary)', border: '1px solid var(--ds-border)' }}>
-                    {TIME_OPTIONS.filter(h => h > formStartHour).map(h => <option key={h} value={h}>{formatHour(h)}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              {/* 모드 선택 */}
-              <div className="field" style={{ marginBottom: 16 }}>
-                <label className="field__label">모드</label>
-                <div className="flex gap-2 flex-wrap" style={{ marginTop: 6 }}>
-                  {MODES.map(m => {
-                    const sel = formLabel === m.label;
-                    return (
-                      <button key={m.label} className="text-sm font-medium"
-                        style={{ padding: '5px 14px', borderRadius: 999, background: sel ? m.color : 'var(--ds-bg-secondary)', color: sel ? '#fff' : 'var(--ds-text-secondary)', border: `1.5px solid ${sel ? m.color : 'var(--ds-border)'}`, transition: 'all 0.15s' }}
-                        onClick={() => { setFormLabel(m.label); setFormColor(m.color); }}>
-                        {m.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 색상 선택 */}
-              <div className="field" style={{ marginBottom: 16 }}>
-                <label className="field__label">색상</label>
-                <div className="flex gap-2 flex-wrap" style={{ marginTop: 6 }}>
-                  {COLOR_PRESETS.map(c => (
-                    <button key={c} style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: c, border: '2px solid transparent', boxShadow: formColor === c ? `0 0 0 2px var(--ds-bg), 0 0 0 4px ${c}` : 'none', transition: 'box-shadow 0.15s' }}
-                      onClick={() => setFormColor(c)} />
-                  ))}
-                </div>
-              </div>
-
-              {/* 루틴 배치 */}
-              {routines.length > 0 && (
-                <div className="field">
-                  <label className="field__label">루틴 배치</label>
-                  <div className="flex flex-wrap gap-1.5" style={{ marginTop: 6 }}>
-                    {routines.map(r => {
-                      const sel = formRoutines.includes(r.id);
-                      return (
-                        <button key={r.id} className="flex items-center gap-1 text-xs font-medium"
-                          style={{ padding: '4px 10px', borderRadius: 999, background: sel ? formColor + '22' : 'var(--ds-bg-secondary)', color: sel ? formColor : 'var(--ds-text-secondary)', border: `1px solid ${sel ? formColor + '88' : 'var(--ds-border)'}` }}
-                          onClick={() => setFormRoutines(prev => sel ? prev.filter(id => id !== r.id) : [...prev, r.id])}>
-                          <IconDisplay icon={r.icon} size={12} />
-                          <span>{r.name}</span>
-                          {sel && <Check size={10} />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="modal-sheet__footer">
-              <button className="button button--primary button--md button--full" onClick={saveBlock}>저장</button>
+        <Modal
+          open
+          title={`${DAY_LABELS[modal.day]}요일 일정 ${modal.editId ? '수정' : '추가'}`}
+          onClose={() => setModal(null)}
+          footer={<Button variant="primary" size="lg" fullWidth onClick={saveBlock}>저장</Button>}
+        >
+          {/* 시간 선택 */}
+          <div className="field" style={{ marginBottom: 16 }}>
+            <span className="field__label">시간</span>
+            <div className="flex items-center gap-2" style={{ marginTop: 6 }}>
+              <select value={formStartHour} aria-label="시작 시각"
+                onChange={e => { const h = Number(e.target.value); setFormStartHour(h); if (h >= formEndHour) setFormEndHour(h + 0.5); }}
+                className="input flex-1 text-sm">
+                {TIME_OPTIONS.filter(h => h < 24).map(h => <option key={h} value={h}>{formatHour(h)}</option>)}
+              </select>
+              <span className="text-sm" style={{ color: 'var(--ds-text-secondary)' }}>~</span>
+              <select value={formEndHour} aria-label="종료 시각"
+                onChange={e => { const h = Number(e.target.value); setFormEndHour(h); if (h <= formStartHour) setFormStartHour(h - 0.5); }}
+                className="input flex-1 text-sm">
+                {TIME_OPTIONS.filter(h => h > formStartHour).map(h => <option key={h} value={h}>{formatHour(h)}</option>)}
+              </select>
             </div>
           </div>
-        </div>
+
+          {/* 모드 선택 */}
+          <div className="field" style={{ marginBottom: 16 }}>
+            <span className="field__label">모드</span>
+            <div className="flex gap-2 flex-wrap" style={{ marginTop: 6 }}>
+              {MODES.map(m => {
+                const sel = formLabel === m.label;
+                return (
+                  <button key={m.label} className="tap px-4 rounded-full text-sm font-medium" aria-pressed={sel}
+                    style={{ background: sel ? m.color + '2E' : 'var(--ds-bg-secondary)', color: sel ? 'var(--ds-text-primary)' : 'var(--ds-text-secondary)', border: `1.5px solid ${sel ? m.color : 'var(--ds-border)'}` }}
+                    onClick={() => { setFormLabel(m.label); setFormColor(m.color); }}>
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 색상 선택 */}
+          <div className="field" style={{ marginBottom: 16 }}>
+            <span className="field__label">색상</span>
+            <div className="flex flex-wrap gap-1" style={{ marginTop: 6 }}>
+              {COLOR_PRESETS.map((c, i) => (
+                <button key={c} className="tap rounded-full" aria-label={`${COLOR_NAMES[i]} 색`} aria-pressed={formColor === c} onClick={() => setFormColor(c)}>
+                  <span style={{ width: 28, height: 28, borderRadius: '50%', backgroundColor: c, boxShadow: formColor === c ? `0 0 0 2px var(--ds-bg), 0 0 0 4px ${c}` : 'none' }} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 루틴 배치 */}
+          {routines.length > 0 && (
+            <div className="field">
+              <span className="field__label">루틴 배치</span>
+              <div className="flex flex-wrap gap-1.5" style={{ marginTop: 6 }}>
+                {routines.map(r => {
+                  const sel = formRoutines.includes(r.id);
+                  return (
+                    <button key={r.id} className="tap gap-1 px-3 rounded-full text-xs font-medium" aria-pressed={sel}
+                      style={{ background: sel ? formColor + '22' : 'var(--ds-bg-secondary)', color: sel ? 'var(--ds-text-primary)' : 'var(--ds-text-secondary)', border: `1px solid ${sel ? formColor : 'var(--ds-border)'}` }}
+                      onClick={() => setFormRoutines(prev => sel ? prev.filter(id => id !== r.id) : [...prev, r.id])}>
+                      <IconDisplay icon={r.icon} size={12} />
+                      <span>{r.name}</span>
+                      {sel && <Check size={12} />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </Modal>
       )}
     </div>
   );

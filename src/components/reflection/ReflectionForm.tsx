@@ -5,8 +5,9 @@ import { ko } from 'date-fns/locale';
 import { useRoutineStore } from '../../stores/routineStore';
 import { formatDate, getWeekDays } from '../../utils/date';
 import { IconDisplay } from '../settings/RoutineForm';
+import { EVAL_COLORS, LEVEL_COLORS, tint } from '../../constants/levels';
 import type { Reflection, RoutineEvaluation, RoutineEval, CheckLevel } from '../../types';
-import { Badge, Button, Modal, Notice, SectionCard, TextArea } from '../ui/primitives';
+import { Badge, Button, Modal, SectionCard, TextArea } from '../ui/primitives';
 
 interface Props {
   date: string;
@@ -19,15 +20,15 @@ function DailySummaryBlock({ items, color }: { items: { date: string; text: stri
   const [open, setOpen] = useState(true);
   if (items.length === 0) return null;
   return (
-    <div className="mb-2 rounded-[18px] border p-3" style={{ background: 'var(--ds-bg-secondary)', borderColor: 'var(--ds-border)' }}>
-      <button onClick={() => setOpen(!open)} className="flex w-full items-center justify-between text-left">
-        <span className="text-[10px] font-semibold" style={{ color }}>{`이번 주 일간 회고 (${items.length}건)`}</span>
+    <div className="mb-2 rounded-xl border p-3" style={{ background: 'var(--ds-bg-secondary)', borderColor: 'var(--ds-border)' }}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-[44px] w-full items-center justify-between text-left">
+        <span className="text-[12px] font-semibold" style={{ color }}>{`이번 주 일간 회고 (${items.length}건)`}</span>
         {open ? <ChevronUp size={12} style={{ color: 'var(--ds-text-tertiary)' }} /> : <ChevronDown size={12} style={{ color: 'var(--ds-text-tertiary)' }} />}
       </button>
       {open && (
         <div className="mt-2 space-y-1">
           {items.map((item, i) => (
-            <div key={i} className="flex gap-1.5 text-[11px]">
+            <div key={i} className="flex gap-1.5 text-[12px]">
               <span className="shrink-0" style={{ color: 'var(--ds-text-tertiary)' }}>{item.date}</span>
               <p className="line-clamp-2 whitespace-pre-wrap" style={{ color: 'var(--ds-text-secondary)' }}>{item.text}</p>
             </div>
@@ -42,22 +43,15 @@ const AUTOSAVE_DELAY = 800;
 
 const SAVE_STATUS_LABEL = {
   idle: '입력하면 자동으로 저장됩니다',
-  saving: '저장 중...',
+  saving: '저장 중…',
   saved: '자동 저장됨',
   error: '저장하지 못했습니다',
 } as const;
 
-const LEVEL_COLORS: Record<string, string> = {
-  none: 'var(--ds-bg-tertiary)',
-  done: 'var(--color-done)',
-  more: 'var(--color-more)',
-  max: 'var(--color-max)',
-};
-
-const EVAL_CONFIG: { key: RoutineEvaluation; label: string; icon: typeof ThumbsUp; color: string; bgColor: string; activeBg: string }[] = [
-  { key: 'good', label: 'Good', icon: ThumbsUp, color: 'var(--color-done)', bgColor: 'rgba(52, 168, 83, 0.1)', activeBg: 'rgba(52, 168, 83, 0.16)' },
-  { key: 'soso', label: 'Soso', icon: Minus, color: '#b78317', bgColor: 'rgba(255, 184, 0, 0.12)', activeBg: 'rgba(255, 184, 0, 0.18)' },
-  { key: 'bad', label: 'Bad', icon: ThumbsDown, color: 'var(--ds-danger)', bgColor: 'rgba(201, 72, 92, 0.1)', activeBg: 'rgba(201, 72, 92, 0.16)' },
+const EVAL_CONFIG: { key: RoutineEvaluation; label: string; icon: typeof ThumbsUp }[] = [
+  { key: 'good', label: 'Good', icon: ThumbsUp },
+  { key: 'soso', label: 'Soso', icon: Minus },
+  { key: 'bad', label: 'Bad', icon: ThumbsDown },
 ];
 
 export default function ReflectionForm({ date, type, existing, onClose }: Props) {
@@ -292,9 +286,9 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
 
         {/* ── 일간: 오늘 루틴 이행 현황 (컴팩트) ── */}
         {type === 'daily' && dailyStats && dailyStats.total > 0 && (
-          <div className="rounded-2xl px-3 py-2.5" style={{ background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}>
+          <div className="rounded-xl px-3 py-2.5" style={{ background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--ds-text-tertiary)' }}>오늘 루틴 현황</span>
+              <span className="text-[12px] font-semibold" style={{ color: 'var(--ds-text-tertiary)' }}>오늘 루틴 현황</span>
               <span className="text-[12px] font-bold" style={{ color: dailyStats.rate >= 80 ? 'var(--color-done)' : dailyStats.rate >= 50 ? 'var(--color-more)' : 'var(--ds-text-tertiary)' }}>
                 {dailyStats.completed}/{dailyStats.total} ({dailyStats.rate}%)
               </span>
@@ -303,8 +297,8 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
               {dailyStats.items.map(({ routine, level }) => (
                 <div key={routine.id} className="flex items-center gap-1.5">
                   <div style={{ width: 10, height: 10, borderRadius: 3, flexShrink: 0, background: LEVEL_COLORS[level] }} />
-                  {routine.icon ? <IconDisplay icon={routine.icon} size={11} /> : null}
-                  <span className="text-[11px]" style={{ color: level === 'none' ? 'var(--ds-text-tertiary)' : 'var(--ds-text-primary)', fontWeight: level !== 'none' ? 600 : 400 }}>
+                  {routine.icon ? <IconDisplay icon={routine.icon} size={12} /> : null}
+                  <span className="text-[12px]" style={{ color: level === 'none' ? 'var(--ds-text-tertiary)' : 'var(--ds-text-primary)', fontWeight: level !== 'none' ? 600 : 400 }}>
                     {routine.name}
                   </span>
                 </div>
@@ -315,7 +309,7 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
 
         {/* ── 주간: 루틴별 평가 (최상단) ── */}
         {type === 'weekly' && weeklyStats && weeklyStats.routineData.length > 0 && (
-          <SectionCard title="루틴별 평가" subtitle="각 루틴에 대한 감정 평가와 개선 메모를 남깁니다.">
+          <SectionCard title="루틴별 평가" subtitle="평가를 고르면 메모칸이 열려요.">
             <div className="space-y-3">
               {activeRoutines.map((routine) => {
                 const evalState = routineEvals[routine.id];
@@ -330,16 +324,18 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
                       <Badge tone={rate >= 80 ? 'success' : rate >= 50 ? 'accent' : 'default'}>{rate}%</Badge>
                     </div>
                     <div className="mb-2 grid grid-cols-3 gap-2">
-                      {EVAL_CONFIG.map(({ key, label, icon: Icon, color, bgColor, activeBg }) => (
+                      {EVAL_CONFIG.map(({ key, label, icon: Icon }) => (
                         <button
                           key={key}
                           type="button"
                           onClick={() => setEval(routine.id, key)}
-                          className="rounded-[18px] border px-3 py-2 text-[12px] font-semibold transition-all"
+                          aria-pressed={evalState?.evaluation === key}
+                          aria-label={`${routine.name} ${label}`}
+                          className="min-h-[44px] rounded-xl border px-3 text-[12px] font-semibold transition"
                           style={{
-                            color: evalState?.evaluation === key ? color : 'var(--ds-text-secondary)',
-                            background: evalState?.evaluation === key ? activeBg : bgColor,
-                            borderColor: evalState?.evaluation === key ? color : 'transparent',
+                            color: evalState?.evaluation === key ? EVAL_COLORS[key] : 'var(--ds-text-secondary)',
+                            background: tint(EVAL_COLORS[key], evalState?.evaluation === key ? 16 : 8),
+                            borderColor: evalState?.evaluation === key ? EVAL_COLORS[key] : 'transparent',
                           }}
                         >
                           <span className="flex items-center justify-center gap-1">
@@ -353,12 +349,11 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
                       <TextArea
                         value={evalState.improvement}
                         onChange={(e) => setImprovement(routine.id, e.target.value)}
-                        placeholder=""
+                        placeholder="개선 메모"
+                        aria-label={`${routine.name} 개선 메모`}
                         rows={1}
                       />
-                    ) : (
-                      <Notice>평가를 선택하면 개선 방향을 더 자세히 적을 수 있습니다.</Notice>
-                    )}
+                    ) : null}
                   </div>
                 );
               })}
@@ -367,26 +362,25 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
         )}
 
         {/* ── Keep / Problem / Try ── */}
-        <SectionCard title="Keep" subtitle="잘한 것과 앞으로도 유지하고 싶은 흐름을 적습니다.">
+        <SectionCard title="Keep">
           {weeklyDailyKPT ? <DailySummaryBlock items={weeklyDailyKPT.keeps} color="var(--color-done)" /> : null}
-          <TextArea value={keep} onChange={(e) => setKeep(e.target.value)} placeholder={type === 'weekly' ? '이번 주 잘한 것, 계속할 것...' : '오늘 잘한 것...'} rows={4} />
+          <TextArea value={keep} onChange={(e) => setKeep(e.target.value)} placeholder={type === 'weekly' ? '이번 주 잘한 것, 계속할 것…' : '오늘 잘한 것…'} aria-label="Keep" rows={3} />
         </SectionCard>
 
-        <SectionCard title="Problem" subtitle="아쉬웠던 점이나 반복된 문제를 적습니다.">
+        <SectionCard title="Problem">
           {weeklyDailyKPT ? <DailySummaryBlock items={weeklyDailyKPT.problems} color="var(--ds-danger)" /> : null}
-          <TextArea value={problem} onChange={(e) => setProblem(e.target.value)} placeholder={type === 'weekly' ? '아쉬웠던 점, 문제점...' : '아쉬웠던 점...'} rows={4} />
+          <TextArea value={problem} onChange={(e) => setProblem(e.target.value)} placeholder={type === 'weekly' ? '아쉬웠던 점, 문제점…' : '아쉬웠던 점…'} aria-label="Problem" rows={3} />
         </SectionCard>
 
-        <SectionCard title="Try" subtitle="다음에 시도할 작은 변화나 실험을 적습니다.">
+        <SectionCard title="Try">
           {weeklyDailyKPT ? <DailySummaryBlock items={weeklyDailyKPT.tries} color="var(--color-more)" /> : null}
-          <TextArea value={tryText} onChange={(e) => setTryText(e.target.value)} placeholder={type === 'weekly' ? '다음 주에 시도해볼 것...' : '다음에 시도해볼 것...'} rows={4} />
+          <TextArea value={tryText} onChange={(e) => setTryText(e.target.value)} placeholder={type === 'weekly' ? '다음 주에 시도해볼 것…' : '다음에 시도해볼 것…'} aria-label="Try" rows={3} />
         </SectionCard>
 
         {/* ── 주간: 이번 주 루틴 현황 (통계탭 스타일) ── */}
         {type === 'weekly' && weeklyStats && weeklyStats.routineData.length > 0 && (
           <SectionCard
             title="이번 주 루틴 현황"
-            subtitle="요일별 체크 흐름과 평균 이행률을 동시에 확인합니다."
             action={<Badge tone="accent">평균 {weeklyStats.totalRate}%</Badge>}
           >
             <div className="overflow-x-auto" style={{ margin: '0 -2px', padding: '0 2px' }}>
@@ -399,10 +393,10 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
                       const isToday = formatDate(day) === weeklyStats.todayStr;
                       return (
                         <div key={day.toISOString()} className="flex-1 text-center">
-                          <div className="text-[11px] font-medium" style={{ color: isToday ? 'var(--ds-accent)' : 'var(--ds-text-tertiary)' }}>
+                          <div className="text-[12px] font-medium" style={{ color: isToday ? 'var(--ds-accent)' : 'var(--ds-text-tertiary)' }}>
                             {format(day, 'EEE', { locale: ko })}
                           </div>
-                          <div className="text-[10px]" style={{ color: isToday ? 'var(--ds-accent)' : 'var(--ds-text-tertiary)', fontWeight: isToday ? 700 : 400 }}>
+                          <div className="text-[12px]" style={{ color: isToday ? 'var(--ds-accent)' : 'var(--ds-text-tertiary)', fontWeight: isToday ? 700 : 400 }}>
                             {format(day, 'd')}
                           </div>
                         </div>
@@ -410,7 +404,7 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
                     })}
                   </div>
                   <div style={{ width: 34, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <span className="text-[10px]" style={{ color: 'var(--ds-text-tertiary)' }}>달성</span>
+                    <span className="text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>달성</span>
                   </div>
                 </div>
 
@@ -419,7 +413,7 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
                   {weeklyStats.routineData.map(({ routine, levels, rate }) => (
                     <div key={routine.id} className="flex items-center">
                       <div style={{ width: 76, flexShrink: 0, paddingRight: 6 }}>
-                        <span className="text-[11px] font-medium truncate block" style={{ color: 'var(--ds-text-primary)' }}>
+                        <span className="text-[12px] font-medium truncate block" style={{ color: 'var(--ds-text-primary)' }}>
                           {routine.name}
                         </span>
                       </div>
@@ -431,13 +425,13 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
                             style={{
                               height: 20,
                               background: LEVEL_COLORS[level],
-                              boxShadow: formatDate(weeklyStats.weekDays[i]) === weeklyStats.todayStr ? '0 0 0 2px rgba(54,90,168,0.28)' : 'none',
+                              boxShadow: formatDate(weeklyStats.weekDays[i]) === weeklyStats.todayStr ? '0 0 0 2px rgba(0,117,74,0.28)' : 'none',
                             }}
                           />
                         ))}
                       </div>
                       <div style={{ width: 34, flexShrink: 0, textAlign: 'center' }}>
-                        <span className="text-[10px] font-bold" style={{ color: rate >= 80 ? 'var(--color-done)' : rate >= 50 ? 'var(--color-more)' : 'var(--ds-text-tertiary)' }}>
+                        <span className="text-[12px] font-bold" style={{ color: rate >= 80 ? 'var(--color-done)' : rate >= 50 ? 'var(--color-more)' : 'var(--ds-text-tertiary)' }}>
                           {rate}%
                         </span>
                       </div>
@@ -448,17 +442,17 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
                 {/* 날짜별 전체 이행률 */}
                 <div className="flex items-center mt-2 pt-2" style={{ borderTop: '1px solid var(--ds-border)' }}>
                   <div style={{ width: 76, flexShrink: 0, paddingRight: 6 }}>
-                    <span className="text-[10px]" style={{ color: 'var(--ds-text-tertiary)' }}>전체 이행률</span>
+                    <span className="text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>이행률(%)</span>
                   </div>
                   <div className="flex flex-1 gap-1">
                     {weeklyStats.dailyRates.map((rate, i) => (
                       <div key={i} className="flex-1 text-center">
                         {rate !== null ? (
-                          <span className="text-[10px] font-bold" style={{ color: rate >= 80 ? 'var(--color-done)' : rate >= 50 ? 'var(--color-more)' : 'var(--ds-text-tertiary)' }}>
-                            {rate}%
+                          <span className="text-[12px] font-bold" style={{ color: rate >= 80 ? 'var(--color-done)' : rate >= 50 ? 'var(--color-more)' : 'var(--ds-text-tertiary)' }}>
+                            {rate}
                           </span>
                         ) : (
-                          <span className="text-[10px]" style={{ color: 'var(--ds-text-tertiary)' }}>-</span>
+                          <span className="text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>-</span>
                         )}
                       </div>
                     ))}
@@ -469,14 +463,14 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
                 {/* 범례 */}
                 <div className="flex flex-wrap gap-3 mt-3 pt-3" style={{ borderTop: '1px solid var(--ds-border)' }}>
                   {([
-                    { color: 'var(--ds-bg-tertiary)', label: '미완료' },
+                    { color: LEVEL_COLORS.none, label: '미완료' },
                     { color: 'var(--color-done)',     label: 'Done' },
                     { color: 'var(--color-more)',     label: 'Enough' },
                     { color: 'var(--color-max)',      label: 'Full' },
                   ] as const).map(({ color, label }) => (
                     <div key={label} className="flex items-center gap-1.5">
                       <div style={{ width: 10, height: 10, borderRadius: 3, background: color }} />
-                      <span className="text-[10px]" style={{ color: 'var(--ds-text-tertiary)' }}>{label}</span>
+                      <span className="text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>{label}</span>
                     </div>
                   ))}
                 </div>

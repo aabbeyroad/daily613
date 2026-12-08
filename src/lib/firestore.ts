@@ -19,7 +19,7 @@ const defaultData: UserData = {
   reflections: [],
   timeEntries: [],
   keywords: [],
-  settings: { discordWebhookUrl: '', darkMode: false, username: '' },
+  settings: { discordWebhookUrl: '', username: '' },
   scheduleBlocks: [],
   updatedAt: new Date().toISOString(),
 };

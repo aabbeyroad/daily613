@@ -4,6 +4,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths,
 import { ko } from 'date-fns/locale';
 import { useRoutineStore } from '../../stores/routineStore';
 import { formatDate } from '../../utils/date';
+import { tint } from '../../constants/levels';
 import { Badge, IconButton, Modal, Notice } from '../ui/primitives';
 
 export default function Calendar() {
@@ -36,10 +37,10 @@ export default function Calendar() {
 
   const getRateStyle = (rate: number) => {
     if (rate === 0) return { background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-tertiary)' };
-    if (rate < 30) return { background: 'rgba(201, 72, 92, 0.14)', color: 'var(--ds-danger)' };
-    if (rate < 60) return { background: 'rgba(255, 184, 0, 0.16)', color: 'var(--ds-warning)' };
-    if (rate < 100) return { background: 'rgba(52, 168, 83, 0.14)', color: 'var(--ds-success)' };
-    return { background: 'var(--color-done)', color: '#fff' };
+    if (rate < 30) return { background: tint('var(--ds-danger)', 14), color: 'var(--ds-danger)' };
+    if (rate < 60) return { background: tint('var(--ds-warning)', 16), color: 'var(--ds-warning)' };
+    if (rate < 100) return { background: tint('var(--ds-success)', 14), color: 'var(--ds-success)' };
+    return { background: 'var(--color-done)', color: 'var(--color-on-level)' };
   };
 
   return (
@@ -53,12 +54,12 @@ export default function Calendar() {
           <ChevronRight size={18} />
         </IconButton>
       </div>
-      <div className="mb-2 grid grid-cols-7 gap-2">
+      <div className="mb-2 grid grid-cols-7 gap-1">
         {['월', '화', '수', '목', '금', '토', '일'].map((d) => (
           <div key={d} className="py-1 text-center text-xs" style={{ color: 'var(--ds-text-tertiary)' }}>{d}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-1">
         {Array.from({ length: adjustedStartDay }).map((_, i) => (<div key={`empty-${i}`} />))}
         {days.map((day) => {
           const rate = getDayRate(day);
@@ -69,11 +70,11 @@ export default function Calendar() {
               key={dateStr}
               onClick={() => setSelectedDate(dateStr)}
               aria-label={`${format(day, 'M월 d일', { locale: ko })} 달성률 ${rate}%`}
-              className="aspect-square rounded-[16px] text-xs font-semibold transition-all"
+              className="aspect-square rounded-xl text-xs font-semibold transition"
               style={{
                 ...style,
                 opacity: isSameMonth(day, currentMonth) ? 1 : 0.3,
-                boxShadow: isToday(day) ? '0 0 0 2px rgba(54, 90, 168, 0.22)' : 'none',
+                boxShadow: isToday(day) ? '0 0 0 2px rgba(0, 117, 74, 0.22)' : 'none',
               }}
             >
               {format(day, 'd')}

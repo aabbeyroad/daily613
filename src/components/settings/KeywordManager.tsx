@@ -35,9 +35,9 @@ export default function KeywordManager() {
       ) : (
         <div className="flex flex-wrap gap-2">
           {keywords.map((kw) => (
-            <span key={kw} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm" style={{ background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-secondary)' }}>
+            <span key={kw} className="inline-flex items-center gap-1 rounded-full pl-4 text-sm" style={{ background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-secondary)' }}>
               {kw}
-              <IconButton onClick={() => removeKeyword(kw)} className="h-5 w-5" aria-label={`${kw} 삭제`} variant="ghost">
+              <IconButton onClick={() => removeKeyword(kw)} aria-label={`${kw} 삭제`} variant="ghost">
                 <X size={12} />
               </IconButton>
             </span>

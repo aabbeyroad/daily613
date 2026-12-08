@@ -1,14 +1,15 @@
 import { CalendarCheck, CalendarDays, Timer, BarChart3, BookOpen, Settings } from 'lucide-react';
 import { useRoutineStore } from '../../stores/routineStore';
 import type { TabType } from '../../types';
+import { TAB_LABELS } from './tabs';
 
 const tabs: { id: TabType; label: string; icon: typeof CalendarCheck }[] = [
-  { id: 'today', label: '오늘', icon: CalendarCheck },
-  { id: 'weekly', label: '주간', icon: CalendarDays },
-  { id: 'tracking', label: '트래킹', icon: Timer },
-  { id: 'stats', label: '통계', icon: BarChart3 },
-  { id: 'reflection', label: '회고', icon: BookOpen },
-  { id: 'settings', label: '설정', icon: Settings },
+  { id: 'today', label: TAB_LABELS.today, icon: CalendarCheck },
+  { id: 'weekly', label: TAB_LABELS.weekly, icon: CalendarDays },
+  { id: 'tracking', label: TAB_LABELS.tracking, icon: Timer },
+  { id: 'stats', label: TAB_LABELS.stats, icon: BarChart3 },
+  { id: 'reflection', label: TAB_LABELS.reflection, icon: BookOpen },
+  { id: 'settings', label: TAB_LABELS.settings, icon: Settings },
 ];
 
 export default function TabBar() {

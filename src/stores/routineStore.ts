@@ -63,7 +63,6 @@ const generateId = (): string => crypto.randomUUID();
 
 const defaultSettings: AppSettings = {
   discordWebhookUrl: '',
-  darkMode: false,
   username: '',
 };
 
@@ -393,10 +392,12 @@ export const useRoutineStore = create<RoutineStore>()((set, get) => ({
     if (active.length === 0) return 0;
     const start = new Date(startDate);
     const end = new Date(endDate);
+    const todayStr = formatDate(new Date());
     let totalChecks = 0;
     let completedChecks = 0;
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       const dateStr = formatDate(d);
+      if (dateStr > todayStr) break; // 아직 오지 않은 날은 분모에 넣지 않는다
       const record = records.find((r) => r.date === dateStr);
       totalChecks += active.length;
       if (record) {

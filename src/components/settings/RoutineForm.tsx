@@ -110,7 +110,7 @@ export default function RoutineForm({ routine, onClose }: Props) {
             <button
               type="button"
               onClick={() => setShowIconPicker(!showIconPicker)}
-              className="flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-[20px] border border-dashed transition-colors"
+              className="flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-xl border border-dashed transition-colors"
               style={{ borderColor: showIconPicker ? 'var(--ds-accent)' : 'var(--ds-border)', background: 'var(--ds-bg-secondary)' }}
               aria-label="아이콘 선택"
             >
@@ -122,7 +122,7 @@ export default function RoutineForm({ routine, onClose }: Props) {
           </div>
 
           {showIconPicker ? (
-            <div className="mt-4 rounded-[24px] border p-4" style={{ borderColor: 'var(--ds-border)', background: 'var(--ds-bg-secondary)' }}>
+            <div className="mt-4 rounded-xl border p-4" style={{ borderColor: 'var(--ds-border)', background: 'var(--ds-bg-secondary)' }}>
               <div className="mb-3">
                 <SegmentedControl
                   value={iconStyle}
@@ -162,22 +162,23 @@ export default function RoutineForm({ routine, onClose }: Props) {
               ) : null}
 
               {iconStyle === 'emoji' ? (
-                <div className="grid max-h-[220px] grid-cols-8 gap-2 overflow-y-auto">
+                <div className="grid max-h-[220px] grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1 overflow-y-auto">
                   {(searchQuery && filteredEmojis ? filteredEmojis : currentEmojiCategory.icons).map((emoji) => (
                     <button
                       key={emoji}
                       onClick={() => selectIcon(emoji)}
-                      className="flex h-10 w-10 items-center justify-center rounded-[14px] text-[18px] transition-all"
+                      aria-pressed={icon === emoji}
+                      className="tap rounded-xl text-[18px] transition"
                       style={{
                         background: icon === emoji ? 'var(--ds-accent-soft)' : 'transparent',
-                        boxShadow: icon === emoji ? 'inset 0 0 0 1px rgba(54, 90, 168, 0.18)' : 'none',
+                        boxShadow: icon === emoji ? 'inset 0 0 0 1px rgba(0, 117, 74, 0.18)' : 'none',
                       }}
                     >
                       {emoji}
                     </button>
                   ))}
                   {searchQuery && !filteredEmojis ? (
-                    <div className="col-span-8 py-4 text-center text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>결과 없음</div>
+                    <div className="col-span-full py-4 text-center text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>결과 없음</div>
                   ) : null}
                 </div>
               ) : (
@@ -188,14 +189,14 @@ export default function RoutineForm({ routine, onClose }: Props) {
                       <button
                         key={ic.name}
                         onClick={() => selectIcon(value)}
-                        className="flex flex-col items-center gap-1 rounded-[16px] py-2 transition-all"
+                        className="flex flex-col items-center gap-1 rounded-xl py-2 transition"
                         style={{
                           background: icon === value ? 'var(--ds-accent-soft)' : 'transparent',
-                          boxShadow: icon === value ? 'inset 0 0 0 1px rgba(54, 90, 168, 0.18)' : 'none',
+                          boxShadow: icon === value ? 'inset 0 0 0 1px rgba(0, 117, 74, 0.18)' : 'none',
                         }}
                       >
                         <SimpleIcon name={ic.name} size={20} className={icon === value ? 'text-primary-600' : 'text-text-secondary'} />
-                        <span className="text-[9px]" style={{ color: 'var(--ds-text-tertiary)' }}>{ic.label}</span>
+                        <span className="text-[12px]" style={{ color: 'var(--ds-text-tertiary)' }}>{ic.label}</span>
                       </button>
                     );
                   })}
