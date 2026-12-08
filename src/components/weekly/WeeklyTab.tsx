@@ -6,6 +6,7 @@ import { useRoutineStore } from '../../stores/routineStore';
 import { IconDisplay } from '../settings/RoutineForm';
 import { Button, Modal } from '../ui/primitives';
 import { EVAL_COLORS, tint } from '../../constants/levels';
+import { planDayCopy } from '../../utils/scheduleCopy';
 import type { ScheduleBlock } from '../../types';
 
 // 오전 3시부터 23:30까지 30분 단위: 42 슬롯
@@ -43,17 +44,11 @@ const COLOR_PRESETS = [
 ];
 const COLOR_NAMES = ['빨강', '주황', '노랑', '초록', '파랑', '보라', '분홍', '청록'];
 
-const REPEAT_OPTIONS = [
-  { key: 'daily',   label: '매일 (1일 단위)',      days: [0, 1, 2, 3, 4, 5, 6] },
-  { key: 'weekday', label: '평일마다 (월~금)',      days: [0, 1, 2, 3, 4] },
-  { key: 'weekend', label: '주말마다 (토~일)',      days: [5, 6] },
-  { key: 'weekly',  label: '매주 (이 요일만 유지)', days: [] },
-];
-
-const SCOPE_OPTIONS = [
-  { key: 'today', label: '오늘만',   desc: '이번 주에만 적용' },
-  { key: 'from',  label: '오늘부터', desc: '오늘 이후로 계속 적용' },
-  { key: 'all',   label: '전체기간', desc: '모든 주에 적용' },
+// 시간표에는 날짜 없이 요일만 있어서, 복사한 결과는 매주 똑같이 보인다
+const COPY_OPTIONS = [
+  { key: 'daily',   label: '모든 요일에 복사',  days: [0, 1, 2, 3, 4, 5, 6] },
+  { key: 'weekday', label: '평일에 복사 (월~금)', days: [0, 1, 2, 3, 4] },
+  { key: 'weekend', label: '주말에 복사 (토~일)', days: [5, 6] },
 ];
 
 type EvalVal      = 'good' | 'soso' | 'bad';
@@ -73,6 +68,7 @@ export default function WeeklyTab() {
   const addScheduleBlock    = useRoutineStore(s => s.addScheduleBlock);
   const updateScheduleBlock = useRoutineStore(s => s.updateScheduleBlock);
   const deleteScheduleBlock = useRoutineStore(s => s.deleteScheduleBlock);
+  const copyDaySchedule     = useRoutineStore(s => s.copyDaySchedule);
 
   // ── 평가 데이터 (localStorage) ──────────────────────
   const [evaluations, setEvaluations] = useState<Record<string, EvalVal>>(loadEvals);
@@ -243,16 +239,70 @@ export default function WeeklyTab() {
   // ── 반복 복사 모달 ──────────────────────────────────
   const [repeatModal, setRepeatModal] = useState<RepeatModal>(null);
 
-  const applyRepeat = (dayOfWeek: number, optionKey: string) => {
-    const opt = REPEAT_OPTIONS.find(o => o.key === optionKey);
-    if (!opt) return;
-    const targetDays = opt.days.filter(d => d !== dayOfWeek);
-    const source     = scheduleBlocks.filter(b => b.dayOfWeek === dayOfWeek);
-    for (const targetDay of targetDays) {
-      scheduleBlocks.filter(b => b.dayOfWeek === targetDay).forEach(b => deleteScheduleBlock(b.id));
-      source.forEach(b => addScheduleBlock({ dayOfWeek: targetDay, startHour: b.startHour, endHour: b.endHour, color: b.color, label: b.label, routineIds: b.routineIds }));
-    }
+  const planCopy = (dayOfWeek: number, days: number[]) =>
+    planDayCopy(scheduleBlocks, dayOfWeek, days, () => crypto.randomUUID());
+
+  const applyCopy = (dayOfWeek: number, days: number[]) => {
+    copyDaySchedule(dayOfWeek, days);
     setRepeatModal(null);
+  };
+
+  const renderCopyModal = ({ dayOfWeek, pendingOptionKey }: NonNullable<RepeatModal>) => {
+    const dayName  = `${DAY_LABELS[dayOfWeek]}요일`;
+    const hasSource = scheduleBlocks.some(b => b.dayOfWeek === dayOfWeek);
+    const pending  = COPY_OPTIONS.find(o => o.key === pendingOptionKey);
+    const removed  = pending ? planCopy(dayOfWeek, pending.days).removed : [];
+
+    return (
+      <Modal
+        open
+        size="sm"
+        title={pending ? '기존 일정을 덮어쓸까요?' : `${dayName} 일정 복사`}
+        description={pending
+          ? `아래 일정 ${removed.length}개가 지워지고 ${dayName} 일정으로 바뀌어요. 지워진 일정의 평가 표시도 사라지고, 되돌릴 수 없어요.`
+          : hasSource
+            ? '복사할 요일을 골라 주세요. 시간표는 매주 똑같이 반복돼요.'
+            : `${dayName}에는 복사할 일정이 없어요. 일정을 먼저 추가해 주세요.`}
+        onClose={() => setRepeatModal(null)}
+        footer={pending ? (
+          <>
+            <Button variant="secondary" size="lg" fullWidth onClick={() => setRepeatModal({ dayOfWeek })}>취소</Button>
+            <Button variant="danger" size="lg" onClick={() => applyCopy(dayOfWeek, pending.days)}>덮어쓰기</Button>
+          </>
+        ) : undefined}
+      >
+        {pending ? (
+          <ul className="flex flex-col gap-1">
+            {[...removed]
+              .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startHour - b.startHour)
+              .map(b => (
+                <li key={b.id} className="text-sm" style={{ color: 'var(--ds-text-primary)' }}>
+                  {DAY_LABELS[b.dayOfWeek]} {formatHour(b.startHour)} ~ {formatHour(b.endHour)} {b.label || '(제목 없음)'}
+                </li>
+              ))}
+          </ul>
+        ) : hasSource ? (
+          <div className="flex flex-col gap-2">
+            {COPY_OPTIONS.map(opt => {
+              const plan      = planCopy(dayOfWeek, opt.days);
+              const unchanged = plan.added.length === 0 && plan.removed.length === 0;
+              return (
+                <button key={opt.key} type="button" disabled={unchanged} className="min-h-[48px] text-left px-4 py-3 rounded-xl disabled:cursor-not-allowed"
+                  style={{ background: unchanged ? 'var(--ds-bg-tertiary)' : 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}
+                  onClick={() => plan.removed.length > 0
+                    ? setRepeatModal({ dayOfWeek, pendingOptionKey: opt.key })
+                    : applyCopy(dayOfWeek, opt.days)}>
+                  <div className="text-sm font-medium" style={{ color: unchanged ? 'var(--ds-text-tertiary)' : 'var(--ds-text-primary)' }}>{opt.label}</div>
+                  <div className="text-xs mt-0.5" style={{ color: 'var(--ds-text-tertiary)' }}>
+                    {unchanged ? '이미 같은 일정이에요' : `${plan.added.length}개 추가${plan.removed.length > 0 ? `, 기존 ${plan.removed.length}개 삭제` : ''}`}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </Modal>
+    );
   };
 
   // ── 표시할 시간 범위 ────────────────────────────────
@@ -412,7 +462,7 @@ export default function WeeklyTab() {
 
       <div className="px-3 pb-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs" style={{ color: 'var(--ds-text-secondary)' }}>
-          {scheduleBlocks.length === 0 ? '시작 칸과 끝 칸을 차례로 누르면 일정이 추가돼요.' : '요일을 누르면 반복 설정을 할 수 있어요.'}
+          {scheduleBlocks.length === 0 ? '시작 칸과 끝 칸을 차례로 누르면 일정이 추가돼요.' : '요일을 누르면 그날 일정을 다른 요일에 복사할 수 있어요.'}
         </p>
         <div className="flex gap-2">
           {earliestSlot > 0 && (
@@ -427,7 +477,7 @@ export default function WeeklyTab() {
       {/* 요일 헤더 (sticky) */}
       <div className="flex sticky z-10" style={{ top: 0, background: 'var(--ds-bg)', borderBottom: '1px solid var(--ds-border)', paddingLeft: TIME_COL_W }}>
         {weekDays.map((day, i) => (
-          <button type="button" key={i} className="flex-1 min-h-[44px] text-center py-1.5" aria-label={`${DAY_LABELS[i]}요일 반복 설정`} onClick={() => setRepeatModal({ dayOfWeek: i })}>
+          <button type="button" key={i} className="flex-1 min-h-[44px] text-center py-1.5" aria-label={`${DAY_LABELS[i]}요일 일정 복사`} onClick={() => setRepeatModal({ dayOfWeek: i })}>
             <div className="text-[12px] font-semibold leading-tight" style={{ color: i >= 5 ? 'var(--ds-danger)' : 'var(--ds-text-secondary)' }}>{DAY_LABELS[i]}</div>
             <div className="text-[12px] leading-tight" style={{ color: 'var(--ds-text-tertiary)' }}>{format(day, 'd')}</div>
           </button>
@@ -527,42 +577,8 @@ export default function WeeklyTab() {
         </div>
       )}
 
-      {/* 반복 설정 모달 */}
-      {repeatModal && (
-        <Modal
-          open
-          size="sm"
-          title={`${DAY_LABELS[repeatModal.dayOfWeek]}요일 ${repeatModal.pendingOptionKey ? '적용 범위' : '반복 설정'}`}
-          description={repeatModal.pendingOptionKey
-            ? `「${REPEAT_OPTIONS.find(o => o.key === repeatModal.pendingOptionKey)?.label}」을 어느 기간에 적용할까요?`
-            : `${DAY_LABELS[repeatModal.dayOfWeek]}요일의 일정을 아래 단위로 복사합니다.`}
-          onClose={() => setRepeatModal(null)}
-        >
-          <div className="flex flex-col gap-2">
-            {!repeatModal.pendingOptionKey ? REPEAT_OPTIONS.map(opt => (
-              <button key={opt.key} className="min-h-[48px] text-sm font-medium text-left px-4 py-3 rounded-xl"
-                style={{ background: 'var(--ds-bg-secondary)', color: 'var(--ds-text-primary)', border: '1px solid var(--ds-border)' }}
-                onClick={() => setRepeatModal({ dayOfWeek: repeatModal.dayOfWeek, pendingOptionKey: opt.key })}>
-                {opt.label}
-              </button>
-            )) : (
-              <>
-                {SCOPE_OPTIONS.map(scope => (
-                  <button key={scope.key} className="text-left px-4 py-3 rounded-xl"
-                    style={{ background: 'var(--ds-bg-secondary)', border: '1px solid var(--ds-border)' }}
-                    onClick={() => applyRepeat(repeatModal.dayOfWeek, repeatModal.pendingOptionKey!)}>
-                    <div className="text-sm font-medium" style={{ color: 'var(--ds-text-primary)' }}>{scope.label}</div>
-                    <div className="text-xs mt-0.5" style={{ color: 'var(--ds-text-tertiary)' }}>{scope.desc}</div>
-                  </button>
-                ))}
-                <Button variant="ghost" size="sm" onClick={() => setRepeatModal({ dayOfWeek: repeatModal.dayOfWeek })}>
-                  <ChevronLeft size={14} />단위 다시 고르기
-                </Button>
-              </>
-            )}
-          </div>
-        </Modal>
-      )}
+      {/* 요일 일정 복사 모달 */}
+      {repeatModal && renderCopyModal(repeatModal)}
 
       {/* 블록 상세 패널 */}
       {detailBlock && (

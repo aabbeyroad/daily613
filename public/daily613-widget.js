@@ -13,7 +13,18 @@
 
 const API_KEY = "AIzaSyBfPGP771XgNdnBTQypbt-I_js3_7nuDAA";
 const PROJECT_ID = "daily613-66a6f";
-const APP_URL = "https://daily613-66a6f.firebaseapp.com";
+const APP_URL = "https://daily613.vercel.app";
+
+// 앱(src/index.css)과 같은 색
+const BG = new Color("#f2f0eb");
+const TEXT = new Color("#212121");
+const TEXT_SUB = new Color("#4a4a4a");
+const TEXT_MUTED = new Color("#636363");
+const ACCENT = new Color("#00754a");
+const HOUSE = new Color("#1e3932");
+const GOLD_INK = new Color("#7d5c14");
+const TRACK = new Color("#dedad4");
+const DANGER = new Color("#c82014");
 const KEYCHAIN_KEY = "daily613_creds";
 
 // ---- 인증 ----
@@ -82,16 +93,11 @@ function levelSymbol(level) {
 }
 
 function levelColor(level) {
-  return {
-    none: new Color("#636366"),
-    done: new Color("#3B82F6"),
-    more: new Color("#8B5CF6"),
-    max:  new Color("#F59E0B"),
-  }[level] || new Color("#636366");
+  return { done: ACCENT, more: HOUSE, max: GOLD_INK }[level] || TEXT_MUTED;
 }
 
 function levelLabel(level) {
-  return { done: "완료", more: "더", max: "최대" }[level] || "";
+  return { done: "Done", more: "Enough", max: "Full" }[level] || "";
 }
 
 // ---- 위젯 생성 ----
@@ -114,7 +120,7 @@ async function buildWidget(routines, records) {
   const maxRows = isSmall ? 5 : isMedium ? 7 : 12;
 
   const w = new ListWidget();
-  w.backgroundColor = new Color("#1C1C1E");
+  w.backgroundColor = BG;
   w.setPadding(14, 14, 12, 14);
   w.url = APP_URL;
 
@@ -124,13 +130,12 @@ async function buildWidget(routines, records) {
   header.centerAlignContent();
 
   const dateText = header.addText(todayLabel());
-  dateText.textColor = new Color("#EBEBF5CC");
+  dateText.textColor = TEXT_SUB;
   dateText.font = Font.mediumSystemFont(12);
 
   header.addSpacer();
 
-  const rateColor =
-    rate === 100 ? new Color("#34D399") : rate >= 50 ? new Color("#60A5FA") : new Color("#F87171");
+  const rateColor = rate === 100 ? GOLD_INK : rate >= 50 ? ACCENT : DANGER;
   const rateText = header.addText(`${rate}%`);
   rateText.textColor = rateColor;
   rateText.font = Font.boldSystemFont(13);
@@ -140,7 +145,7 @@ async function buildWidget(routines, records) {
   // 진행률 바
   const barBg = w.addStack();
   barBg.size = new Size(0, 3);
-  barBg.backgroundColor = new Color("#3A3A3C");
+  barBg.backgroundColor = TRACK;
   barBg.cornerRadius = 1.5;
 
   // filled portion (Scriptable에서 진행률 바를 직접 그릴 수 없으므로 텍스트로 표현)
@@ -162,7 +167,7 @@ async function buildWidget(routines, records) {
     sym.font = Font.systemFont(10);
 
     const name = row.addText(routine.name);
-    name.textColor = isDone ? Color.white() : new Color("#8E8E93");
+    name.textColor = isDone ? TEXT : TEXT_MUTED;
     name.font = isDone ? Font.mediumSystemFont(12) : Font.systemFont(12);
     name.lineLimit = 1;
     name.minimumScaleFactor = 0.8;
@@ -181,7 +186,7 @@ async function buildWidget(routines, records) {
   if (activeRoutines.length > maxRows) {
     w.addSpacer(2);
     const more = w.addText(`+${activeRoutines.length - maxRows}개`);
-    more.textColor = new Color("#636366");
+    more.textColor = TEXT_MUTED;
     more.font = Font.systemFont(10);
   }
 
@@ -189,7 +194,7 @@ async function buildWidget(routines, records) {
 
   // 푸터
   const footer = w.addText(`${completed}/${total} 완료`);
-  footer.textColor = new Color("#636366");
+  footer.textColor = TEXT_MUTED;
   footer.font = Font.systemFont(10);
 
   return w;
@@ -198,14 +203,14 @@ async function buildWidget(routines, records) {
 // ---- 오류 위젯 ----
 function errorWidget(msg) {
   const w = new ListWidget();
-  w.backgroundColor = new Color("#1C1C1E");
+  w.backgroundColor = BG;
   w.setPadding(14, 14, 14, 14);
   const title = w.addText("daily613");
-  title.textColor = new Color("#FF453A");
+  title.textColor = DANGER;
   title.font = Font.boldSystemFont(13);
   w.addSpacer(6);
   const body = w.addText(msg);
-  body.textColor = new Color("#8E8E93");
+  body.textColor = TEXT_MUTED;
   body.font = Font.systemFont(11);
   body.lineLimit = 4;
   return w;
@@ -214,16 +219,16 @@ function errorWidget(msg) {
 // ---- 설정 필요 위젯 ----
 function setupWidget() {
   const w = new ListWidget();
-  w.backgroundColor = new Color("#1C1C1E");
+  w.backgroundColor = BG;
   w.setPadding(14, 14, 14, 14);
   const title = w.addText("daily613 위젯");
-  title.textColor = Color.white();
+  title.textColor = TEXT;
   title.font = Font.boldSystemFont(13);
   w.addSpacer(8);
   const msg = w.addText(
     "위젯 파라미터에\n이메일|비밀번호\n를 입력해주세요"
   );
-  msg.textColor = new Color("#8E8E93");
+  msg.textColor = TEXT_MUTED;
   msg.font = Font.systemFont(12);
   return w;
 }

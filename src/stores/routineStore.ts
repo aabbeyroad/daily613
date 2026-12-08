@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Routine, DailyRecord, Reflection, AppSettings, CheckLevel, TabType, TimeEntry, ScheduleBlock } from '../types';
 import { formatDate } from '../utils/date';
+import { planDayCopy } from '../utils/scheduleCopy';
 import { getUserData, saveUserData, type UserData } from '../lib/firestore';
 
 interface RoutineStore {
@@ -52,6 +53,7 @@ interface RoutineStore {
   addScheduleBlock: (block: Omit<ScheduleBlock, 'id'>) => void;
   updateScheduleBlock: (id: string, updates: Partial<Omit<ScheduleBlock, 'id'>>) => void;
   deleteScheduleBlock: (id: string) => void;
+  copyDaySchedule: (sourceDay: number, targetDays: number[]) => void;
 
   getFilteredRoutines: () => Routine[];
   getDailyRate: (date: string, filteredOnly?: boolean) => number;
@@ -352,6 +354,14 @@ export const useRoutineStore = create<RoutineStore>()((set, get) => ({
     const newBlocks = scheduleBlocks.map(b => b.id === id ? { ...b, ...updates } : b);
     set({ scheduleBlocks: newBlocks });
     syncToFirestore(userId, { scheduleBlocks: newBlocks }, (err) => set({ syncError: err }));
+  },
+
+  copyDaySchedule: (sourceDay, targetDays) => {
+    const { userId, scheduleBlocks } = get();
+    const plan = planDayCopy(scheduleBlocks, sourceDay, targetDays, generateId);
+    if (plan.added.length === 0 && plan.removed.length === 0) return;
+    set({ scheduleBlocks: plan.blocks });
+    syncToFirestore(userId, { scheduleBlocks: plan.blocks }, (err) => set({ syncError: err }));
   },
 
   deleteScheduleBlock: (id) => {
