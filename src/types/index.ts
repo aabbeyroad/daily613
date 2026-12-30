@@ -36,6 +36,7 @@ export interface Reflection {
   keep: string;
   problem: string;
   try: string;
+  diary?: string; // 한줄일기 (이전에 저장한 회고에는 없음)
   routineEvals?: RoutineEval[];
   createdAt: string;
   updatedAt: string;

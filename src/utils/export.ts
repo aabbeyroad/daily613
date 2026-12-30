@@ -44,10 +44,10 @@ export const exportJSON = (data: ExportData & { settings?: unknown; exportedAt?:
       date,
       routines: routineResults,
       dailyReflection: dailyReflection
-        ? { keep: dailyReflection.keep, problem: dailyReflection.problem, try: dailyReflection.try }
+        ? { keep: dailyReflection.keep, problem: dailyReflection.problem, try: dailyReflection.try, diary: dailyReflection.diary }
         : null,
       weeklyReflection: weeklyReflection
-        ? { keep: weeklyReflection.keep, problem: weeklyReflection.problem, try: weeklyReflection.try }
+        ? { keep: weeklyReflection.keep, problem: weeklyReflection.problem, try: weeklyReflection.try, diary: weeklyReflection.diary }
         : null,
     };
   });
@@ -102,6 +102,8 @@ export const exportCSV = (routines: Routine[], records: DailyRecord[], reflectio
     '주간회고-Keep',
     '주간회고-Problem',
     '주간회고-Try',
+    '일간회고-한줄일기',
+    '주간회고-한줄일기',
   ];
 
   // CSV 행 데이터
@@ -132,6 +134,8 @@ export const exportCSV = (routines: Routine[], records: DailyRecord[], reflectio
       escapeCsvField(weeklyRef?.keep || ''),
       escapeCsvField(weeklyRef?.problem || ''),
       escapeCsvField(weeklyRef?.try || ''),
+      escapeCsvField(dailyRef?.diary || ''),
+      escapeCsvField(weeklyRef?.diary || ''),
     ];
   });
 
@@ -197,6 +201,7 @@ export const exportMarkdown = (data: ExportData): void => {
       if (dailyRef.keep) md += `**Keep**: ${dailyRef.keep}\n\n`;
       if (dailyRef.problem) md += `**Problem**: ${dailyRef.problem}\n\n`;
       if (dailyRef.try) md += `**Try**: ${dailyRef.try}\n\n`;
+      if (dailyRef.diary) md += `**한줄일기**: ${dailyRef.diary}\n\n`;
     }
 
     // 주간 회고
@@ -205,6 +210,7 @@ export const exportMarkdown = (data: ExportData): void => {
       if (weeklyRef.keep) md += `**Keep**: ${weeklyRef.keep}\n\n`;
       if (weeklyRef.problem) md += `**Problem**: ${weeklyRef.problem}\n\n`;
       if (weeklyRef.try) md += `**Try**: ${weeklyRef.try}\n\n`;
+      if (weeklyRef.diary) md += `**한줄일기**: ${weeklyRef.diary}\n\n`;
     }
 
     md += `---\n\n`;
@@ -276,6 +282,7 @@ export const exportObsidianNote = (
     if (reflection.keep) md += `**Keep**: ${reflection.keep}\n\n`;
     if (reflection.problem) md += `**Problem**: ${reflection.problem}\n\n`;
     if (reflection.try) md += `**Try**: ${reflection.try}\n\n`;
+    if (reflection.diary) md += `**한줄일기**: ${reflection.diary}\n\n`;
   }
 
   // 주간 회고
@@ -284,6 +291,7 @@ export const exportObsidianNote = (
     if (weeklyReflection.keep) md += `**Keep**: ${weeklyReflection.keep}\n\n`;
     if (weeklyReflection.problem) md += `**Problem**: ${weeklyReflection.problem}\n\n`;
     if (weeklyReflection.try) md += `**Try**: ${weeklyReflection.try}\n\n`;
+    if (weeklyReflection.diary) md += `**한줄일기**: ${weeklyReflection.diary}\n\n`;
 
     if (weeklyReflection.routineEvals && weeklyReflection.routineEvals.length > 0) {
       md += `### ⭐ 루틴별 평가\n\n`;

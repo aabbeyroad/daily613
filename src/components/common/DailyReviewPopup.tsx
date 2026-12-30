@@ -12,7 +12,7 @@ export default function DailyReviewPopup() {
   const reflections = useRoutineStore((s) => s.reflections);
   const [visible, setVisible] = useState(false);
   const [yesterdayReflection, setYesterdayReflection] = useState<{
-    keep: string; problem: string; try: string; date: string; displayDate: string;
+    keep: string; problem: string; try: string; diary?: string; date: string; displayDate: string;
   } | null>(null);
 
   useEffect(() => {
@@ -23,8 +23,8 @@ export default function DailyReviewPopup() {
     const yesterdayStr = formatDate(yesterday);
     const ref = reflections.find((r) => r.date === yesterdayStr && r.type === 'daily');
     // 지금 접속해서 새로 쓰는 중인 회고는 팝업으로 띄우지 않는다
-    if (ref && ref.createdAt < APP_OPENED_AT && (ref.keep || ref.problem || ref.try)) {
-      setYesterdayReflection({ keep: ref.keep, problem: ref.problem, try: ref.try, date: yesterdayStr, displayDate: formatDisplayDate(yesterday) });
+    if (ref && ref.createdAt < APP_OPENED_AT && (ref.keep || ref.problem || ref.try || ref.diary)) {
+      setYesterdayReflection({ keep: ref.keep, problem: ref.problem, try: ref.try, diary: ref.diary, date: yesterdayStr, displayDate: formatDisplayDate(yesterday) });
       setVisible(true);
     }
   }, [reflections]);
@@ -49,6 +49,7 @@ export default function DailyReviewPopup() {
         {yesterdayReflection.keep && <Notice tone="success"><strong className="mr-1">Keep</strong>{yesterdayReflection.keep}</Notice>}
         {yesterdayReflection.problem && <Notice tone="danger"><strong className="mr-1">Problem</strong>{yesterdayReflection.problem}</Notice>}
         {yesterdayReflection.try && <Notice><strong className="mr-1">Try</strong>{yesterdayReflection.try}</Notice>}
+        {yesterdayReflection.diary && <Notice><strong className="mr-1">한줄일기</strong>{yesterdayReflection.diary}</Notice>}
       </div>
     </Modal>
   );

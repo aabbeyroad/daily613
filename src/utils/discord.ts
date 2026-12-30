@@ -95,6 +95,7 @@ export const sendDiscordReport = async (
     if (reflection.keep) kptLines.push(`**Keep:** ${reflection.keep}`);
     if (reflection.problem) kptLines.push(`**Problem:** ${reflection.problem}`);
     if (reflection.try) kptLines.push(`**Try:** ${reflection.try}`);
+    if (reflection.diary) kptLines.push(`**한줄일기:** ${reflection.diary}`);
     if (kptLines.length > 0) {
       fields.push({ name: '📝 오늘의 회고', value: kptLines.join('\n'), inline: false });
     }
@@ -106,6 +107,7 @@ export const sendDiscordReport = async (
     if (weeklyReflection.keep) weeklyKptLines.push(`**Keep:** ${weeklyReflection.keep}`);
     if (weeklyReflection.problem) weeklyKptLines.push(`**Problem:** ${weeklyReflection.problem}`);
     if (weeklyReflection.try) weeklyKptLines.push(`**Try:** ${weeklyReflection.try}`);
+    if (weeklyReflection.diary) weeklyKptLines.push(`**한줄일기:** ${weeklyReflection.diary}`);
     if (weeklyKptLines.length > 0) {
       fields.push({ name: '📆 이번 주 회고', value: weeklyKptLines.join('\n'), inline: false });
     }

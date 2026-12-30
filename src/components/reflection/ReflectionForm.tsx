@@ -7,7 +7,7 @@ import { formatDate, getWeekDays } from '../../utils/date';
 import { IconDisplay } from '../settings/RoutineForm';
 import { EVAL_COLORS, LEVEL_COLORS, tint } from '../../constants/levels';
 import type { Reflection, RoutineEvaluation, RoutineEval, CheckLevel } from '../../types';
-import { Badge, Button, Modal, SectionCard, TextArea } from '../ui/primitives';
+import { Badge, Button, Input, Modal, SectionCard, TextArea } from '../ui/primitives';
 
 interface Props {
   date: string;
@@ -65,6 +65,7 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
   const [keep, setKeep] = useState(existing?.keep || '');
   const [problem, setProblem] = useState(existing?.problem || '');
   const [tryText, setTryText] = useState(existing?.try || '');
+  const [diary, setDiary] = useState(existing?.diary || '');
 
   // 루틴별 평가 상태 (주간 회고 전용)
   const activeRoutines = useMemo(() => routines.filter((r) => !r.archived).sort((a, b) => a.order - b.order), [routines]);
@@ -94,15 +95,17 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
     const keeps: { date: string; text: string }[] = [];
     const problems: { date: string; text: string }[] = [];
     const tries: { date: string; text: string }[] = [];
+    const diaries: { date: string; text: string }[] = [];
 
     dailyReflections.forEach((r) => {
       const dayLabel = format(new Date(r.date), 'M/d (EEE)', { locale: ko });
       if (r.keep) keeps.push({ date: dayLabel, text: r.keep });
       if (r.problem) problems.push({ date: dayLabel, text: r.problem });
       if (r.try) tries.push({ date: dayLabel, text: r.try });
+      if (r.diary) diaries.push({ date: dayLabel, text: r.diary });
     });
 
-    return { keeps, problems, tries };
+    return { keeps, problems, tries, diaries };
   }, [type, date, reflections]);
 
   // 일간 루틴 이행 현황 (daily 전용)
@@ -183,9 +186,10 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
       keep: keep.trim(),
       problem: problem.trim(),
       try: tryText.trim(),
+      diary: diary.trim(),
       routineEvals: evalData.length > 0 ? evalData : undefined,
     };
-  }, [type, existing, keep, problem, tryText, routineEvals]);
+  }, [type, existing, keep, problem, tryText, diary, routineEvals]);
 
   const [saveStatus, setSaveStatus] = useState<keyof typeof SAVE_STATUS_LABEL>('idle');
   const draftRef = useRef(draft);
@@ -198,7 +202,7 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
     const snapshot = JSON.stringify(next);
     if (snapshot === savedRef.current) return;
 
-    const hasContent = Boolean(next.keep || next.problem || next.try || next.routineEvals);
+    const hasContent = Boolean(next.keep || next.problem || next.try || next.diary || next.routineEvals);
     const seq = ++saveSeqRef.current;
     let saved: Promise<boolean>;
 
@@ -478,6 +482,12 @@ export default function ReflectionForm({ date, type, existing, onClose }: Props)
             </div>
           </SectionCard>
         )}
+
+        {/* ── 한줄일기: KPT가 어려울 때 ── */}
+        <SectionCard title="한줄일기" subtitle="KPT가 어렵다면 한 줄만 남겨도 괜찮아요.">
+          {weeklyDailyKPT ? <DailySummaryBlock items={weeklyDailyKPT.diaries} color="var(--ds-accent)" /> : null}
+          <Input value={diary} onChange={(e) => setDiary(e.target.value)} placeholder={type === 'weekly' ? '이번 주를 한 줄로…' : '오늘을 한 줄로…'} aria-label="한줄일기" />
+        </SectionCard>
 
       </div>
     </Modal>

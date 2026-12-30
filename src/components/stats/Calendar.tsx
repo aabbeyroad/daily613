@@ -113,6 +113,7 @@ export default function Calendar() {
                 {selectedReflection.keep && <Notice tone="success" className="mb-2"><strong className="mr-1">K:</strong>{selectedReflection.keep}</Notice>}
                 {selectedReflection.problem && <Notice tone="danger" className="mb-2"><strong className="mr-1">P:</strong>{selectedReflection.problem}</Notice>}
                 {selectedReflection.try && <Notice><strong className="mr-1">T:</strong>{selectedReflection.try}</Notice>}
+                {selectedReflection.diary && <Notice className="mt-2"><strong className="mr-1">한줄일기</strong>{selectedReflection.diary}</Notice>}
               </div>
             ) : (
               <p className="text-sm" style={{ color: 'var(--ds-text-tertiary)' }}>작성된 회고가 없습니다.</p>

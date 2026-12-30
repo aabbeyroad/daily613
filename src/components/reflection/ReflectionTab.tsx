@@ -63,7 +63,7 @@ export default function ReflectionTab() {
         {currentReflection ? (
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-[13px] text-text-secondary">KPT 회고</h2>
+              <h2 className="font-semibold text-[13px] text-text-secondary">{currentReflection.keep || currentReflection.problem || currentReflection.try ? 'KPT 회고' : '회고'}</h2>
               <div className="flex gap-0.5">
                 <button onClick={() => handleEdit(currentReflection)} aria-label="회고 수정" className="tap rounded-xl hover:bg-surface-tertiary transition-colors"><Edit3 size={15} className="text-text-tertiary" /></button>
                 <button onClick={() => handleDelete(currentReflection)} aria-label="회고 삭제" className="tap rounded-xl hover:bg-[color:var(--ds-bg-danger)] transition-colors"><Trash2 size={15} className="text-[color:var(--ds-danger)]" /></button>
@@ -86,6 +86,12 @@ export default function ReflectionTab() {
                 <div className="p-3 rounded-xl bg-surface-tertiary border border-border">
                   <div className="text-[12px] font-bold text-more mb-1">Try</div>
                   <p className="text-[13px] text-text-primary whitespace-pre-wrap leading-relaxed">{currentReflection.try}</p>
+                </div>
+              )}
+              {currentReflection.diary && (
+                <div className="p-3 rounded-xl bg-surface border border-border">
+                  <div className="text-[12px] font-bold text-text-secondary mb-1">한줄일기</div>
+                  <p className="text-[13px] text-text-primary whitespace-pre-wrap leading-relaxed">{currentReflection.diary}</p>
                 </div>
               )}
             </div>
@@ -149,6 +155,7 @@ export default function ReflectionTab() {
                   {ref.keep && <p className="text-[12px] text-text-secondary"><span className="text-done font-bold">K</span> {ref.keep.slice(0, 80)}{ref.keep.length > 80 ? '...' : ''}</p>}
                   {ref.problem && <p className="text-[12px] text-text-secondary"><span className="text-[color:var(--ds-danger)] font-bold">P</span> {ref.problem.slice(0, 80)}{ref.problem.length > 80 ? '...' : ''}</p>}
                   {ref.try && <p className="text-[12px] text-text-secondary"><span className="text-more font-bold">T</span> {ref.try.slice(0, 80)}{ref.try.length > 80 ? '...' : ''}</p>}
+                  {ref.diary && <p className="text-[12px] text-text-secondary"><span className="text-text-tertiary font-bold">한줄</span> {ref.diary.slice(0, 80)}{ref.diary.length > 80 ? '...' : ''}</p>}
                 </div>
                 {/* 루틴 평가 요약 */}
                 {ref.routineEvals && ref.routineEvals.length > 0 && (
